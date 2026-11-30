@@ -20,13 +20,15 @@ Download the APK only from this repository's official GitHub Releases page.
 
 | Feature | How it helps |
 | --- | --- |
-| **Focus timer** | Choose a 15, 25, 45 or 60-minute session, then pause or reset when needed. |
+| **Focus timer** | Choose a 15, 25, 45 or 60-minute session, then pause or reset when needed. Timer settings and the running deadline persist across app restarts. |
 | **Subject-wise tracking** | Keep study tasks and focus sessions organised by subject. |
 | **Tasks and deadlines** | Add tasks, set priorities and optional due dates, then mark work complete. |
 | **Study statistics** | Review completed focus time and your session history to see your effort over time. |
 | **Fullscreen flip clock** | Keep a clear clock view visible while you study. |
+| **Backup and restore** | Export an offline JSON backup and restore it after reviewing and confirming the import. |
+| **Local data storage** | Tasks and focus-session history are stored locally on your device using the Room database. |
+| **Home-screen version label** | See the installed app version discreetly at the bottom of the Home screen. |
 | **Dark interface** | A dark, distraction-light interface keeps the experience simple and comfortable. |
-| **Local data storage** | Your tasks and focus-session history are stored locally on your device. |
 
 ## Installation instructions
 
@@ -47,7 +49,9 @@ If Android displays a Play Protect scan, review its result before proceeding. On
 
 | Version | Highlights |
 | --- | --- |
-| **v1.0.1** | Latest public version of StudyFocus, featuring its focus timer, task management and study-tracking tools. |
+| **v1.0.3** | Added a subtle, dynamically read app-version label to the bottom-right of the Home screen. The label is shown only on Home, not on Tasks, Focus, Flip or Stats. |
+| **v1.0.2** | Added the Room database foundation for persistent local task and focus-session storage. Added a persistent focus timer that retains its configuration and running deadline across app restarts, plus offline JSON backup export and validated backup restore. |
+| **v1.0.1** | Public release featuring the focus timer, task management and study-tracking tools. |
 | **v1.0.0** | First public release of the standalone StudyFocus app. |
 
 See the [GitHub Releases page](https://github.com/CarbonSteel18/StudyFocus-Public/releases) for APK downloads and release details.
@@ -68,7 +72,7 @@ Please do not include passwords, private information or sensitive personal data 
 
 ## Privacy at a glance
 
-The public edition stores tasks and focus-session history locally using Android app preferences.
+The public edition stores tasks and focus-session history locally on your device. It supports offline JSON backup export and restore; it does not require a cloud account to use these features.
 
 ## About this project
 
