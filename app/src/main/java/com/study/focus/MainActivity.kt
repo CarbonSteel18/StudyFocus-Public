@@ -2,6 +2,7 @@ package com.study.focus
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.app.DatePickerDialog
 import android.app.AlertDialog
 import android.graphics.Color
@@ -166,6 +167,7 @@ class MainActivity : Activity() {
         window.statusBarColor = BG; window.navigationBarColor = BG
         flipHandler.post(flipTicker)
         initializeRoom()
+        if (!running) checkForUpdates(manual = false)
     }
     @Deprecated("Deprecated in Android API; retained for Activity-based document picker compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -453,7 +455,7 @@ class MainActivity : Activity() {
         page = col().apply { setPadding(dp(20), dp(8), dp(20), dp(18)) }
         scroll.addView(page); root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val nav = row().apply { background = shape(CARD); setPadding(dp(5), dp(5), dp(5), dp(5)) }
-        listOf("Home", "Tasks", "Focus", "Flip", "Stats").forEach { name ->
+        listOf("Home", "Tasks", "Focus", "Flip", "Stats", "Settings").forEach { name ->
             nav.addView(txt(name, 12f, if (tab == name) ACCENT else MUTED, tab == name).apply {
                 gravity = Gravity.CENTER; setPadding(dp(4), dp(12), dp(4), dp(12))
                 setOnClickListener { tab = name; show() }
@@ -461,7 +463,7 @@ class MainActivity : Activity() {
         }
         root.addView(nav, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(4), dp(12), dp(10)) })
         setContentView(root)
-        when (tab) { "Home" -> home(); "Tasks" -> tasks(); "Focus" -> focus(); "Flip" -> flipTimer(); "Stats" -> stats() }
+        when (tab) { "Home" -> home(); "Tasks" -> tasks(); "Focus" -> focus(); "Flip" -> flipTimer(); "Stats" -> stats(); "Settings" -> settings() }
     }
     private fun metric(p: LinearLayout, v: String, cap: String, c: Int) {
         val b = col(); b.addView(txt(v, 22f, c, true)); b.addView(txt(cap, 10f, MUTED))
@@ -861,6 +863,66 @@ class MainActivity : Activity() {
         gap(backup, 6)
         backup.addView(btn("Restore from backup", false) { launchBackupImport() })
     }
+    private fun settings() {
+        val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
+        val appCard = card(page)
+        appCard.addView(txt("APP INFORMATION", 10f, ACCENT, true)); gap(appCard, 8)
+        appCard.addView(txt("StudyFocus", 17f, FG, true))
+        appCard.addView(txt("Installed version: v$versionName", 12f, MUTED)); gap(appCard, 10)
+        appCard.addView(txt("Check GitHub for the latest official release. Updates are never installed without your approval.", 12f, MUTED)); gap(appCard, 10)
+        appCard.addView(btn("Check for updates", true) { checkForUpdates(manual = true) })
+
+        val info = card(page)
+        info.addView(txt("UPDATES", 10f, ACCENT, true)); gap(info, 7)
+        info.addView(txt("Automatic checks happen when you open StudyFocus, at most once every 24 hours. Manual checks are always available here. No background polling is used.", 12f, MUTED))
+    }
+
+    private var updateCheckInProgress = false
+
+    private fun checkForUpdates(manual: Boolean) {
+        if (running) {
+            if (manual) Toast.makeText(this, "Finish or pause your focus session before checking for updates.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (updateCheckInProgress) return
+        updateCheckInProgress = true
+        if (manual) Toast.makeText(this, "Checking for updates…", Toast.LENGTH_SHORT).show()
+
+        activityScope.launch {
+            val result = UpdateChecker.check(this@MainActivity, force = manual)
+            updateCheckInProgress = false
+            when (result) {
+                is UpdateCheckResult.Available -> showUpdateDialog(result)
+                UpdateCheckResult.UpToDate -> {
+                    if (manual) Toast.makeText(this@MainActivity, "You're using the latest version.", Toast.LENGTH_LONG).show()
+                }
+                UpdateCheckResult.Cooldown -> {
+                    if (manual) Toast.makeText(this@MainActivity, "Please try again in a little while.", Toast.LENGTH_LONG).show()
+                }
+                is UpdateCheckResult.Failed -> {
+                    if (manual) Toast.makeText(this@MainActivity, result.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun showUpdateDialog(update: UpdateCheckResult.Available) {
+        val notes = update.notes.ifBlank { "This release does not include release notes." }
+        val downloadUrl = update.apkUrl ?: update.releaseUrl
+        AlertDialog.Builder(this)
+            .setTitle("StudyFocus update available")
+            .setMessage("${update.releaseName}\nVersion: v${update.version}\n\n$notes\n\nBefore installing, export a backup from Stats → Data Backup as a precaution.")
+            .setNegativeButton("Later", null)
+            .setPositiveButton(if (update.apkUrl != null) "Download update" else "View release") { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Couldn't open the GitHub release page.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
     private fun launchApp(packageName: String, label: String) {
         val intent = packageManager.getLaunchIntentForPackage(packageName)
         if (intent != null) startActivity(intent)
