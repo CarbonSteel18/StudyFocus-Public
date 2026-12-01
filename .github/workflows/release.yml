@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: "Release tag to publish (for example, v1.0.4)"
+        description: "Release tag to publish (for example, v1.0.5)"
         required: true
         type: string
 
@@ -60,6 +60,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          STUDYFOCUS_RELEASE_LABEL: ${{ inputs.tag_name || github.ref_name }}
         run: gradle --no-daemon assembleRelease
 
       - name: Verify package identity and signing continuity
@@ -75,7 +76,7 @@ jobs:
           # Confirm the new APK is correctly signed and is the intended update.
           "$APKSIGNER" verify --verbose "$APK"
           BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
-          echo "$BADGING" | grep -F "package: name='com.study.focus' versionCode='5' versionName='1.0.4'"
+          echo "$BADGING" | grep -F "package: name='com.study.focus' versionCode='6' versionName='1.0.5'"
 
           # Compare the new signer with the original public v1.0.0 release.
           OLD_APK="$RUNNER_TEMP/studyfocus-v1.0.0.apk"
