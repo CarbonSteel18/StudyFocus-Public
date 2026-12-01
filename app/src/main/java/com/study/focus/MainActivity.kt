@@ -911,7 +911,7 @@ class MainActivity : Activity() {
         val downloadUrl = update.apkUrl ?: update.releaseUrl
         AlertDialog.Builder(this)
             .setTitle("StudyFocus update available")
-            .setMessage("${update.releaseName}\nVersion: v${update.version}\n\n$notes")
+            .setMessage("${update.releaseName}\nVersion: v${update.version}\n\n$notes\n\nBefore installing, export a backup from Stats → Data Backup as a precaution.")
             .setNegativeButton("Later", null)
             .setPositiveButton(if (update.apkUrl != null) "Download update" else "View release") { _, _ ->
                 try {
