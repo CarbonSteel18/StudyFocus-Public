@@ -497,8 +497,7 @@ class MainActivity : Activity() {
         }
         nextCard.addView(btn("View all tasks", false) { tab = "Tasks"; show() })
 
-        val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
-        page.addView(txt("v$versionName", 10f, MUTED).apply {
+        page.addView(txt(BuildConfig.RELEASE_LABEL, 10f, MUTED).apply {
             gravity = Gravity.END
             alpha = 0.65f
             setPadding(0, dp(4), dp(2), dp(8))
@@ -864,11 +863,10 @@ class MainActivity : Activity() {
         backup.addView(btn("Restore from backup", false) { launchBackupImport() })
     }
     private fun settings() {
-        val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
         val appCard = card(page)
         appCard.addView(txt("APP INFORMATION", 10f, ACCENT, true)); gap(appCard, 8)
         appCard.addView(txt("StudyFocus", 17f, FG, true))
-        appCard.addView(txt("Installed version: v$versionName", 12f, MUTED)); gap(appCard, 10)
+        appCard.addView(txt("Installed version: " + BuildConfig.RELEASE_LABEL, 12f, MUTED)); gap(appCard, 10)
         appCard.addView(txt("Check GitHub for the latest official release. Updates are never installed without your approval.", 12f, MUTED)); gap(appCard, 10)
         appCard.addView(btn("Check for updates", true) { checkForUpdates(manual = true) })
 
