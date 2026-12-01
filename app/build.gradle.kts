@@ -8,6 +8,11 @@ val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
 val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+val appVersionName = "1.0.5"
+val releaseLabel = System.getenv("STUDYFOCUS_RELEASE_LABEL")
+    ?.takeIf { it.isNotBlank() }
+    ?: System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }
+    ?: "v$appVersionName"
 
 android {
     namespace = "com.study.focus"
@@ -17,8 +22,13 @@ android {
         applicationId = "com.study.focus"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = appVersionName
+        buildConfigField("String", "RELEASE_LABEL", "\"$releaseLabel\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     signingConfigs {
