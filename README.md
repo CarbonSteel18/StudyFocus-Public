@@ -8,7 +8,7 @@ StudyFocus is a simple, dark-themed Android study companion that brings your tas
 
 <p align="center">
   <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/download/v1.0.5/StudyFocus-v1.0.5.apk">
-    <strong>⬇️ Download StudyFocus v1.0.3 (Android APK)</strong>
+    <strong>⬇️ Download StudyFocus v1.0.5 (Android APK)</strong>
   </a>
   <br />
   <sub>Or <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest">view all releases</a>.</sub>
