@@ -47,17 +47,9 @@ If Android displays a Play Protect scan, review its result before proceeding. On
 
 ## Version history
 
-| Version | Highlights |
-| --- | --- |
-| **v1.0.5** | Corrected version reporting so the exact release tag is displayed on both the Home screen and Settings screen. Updated the Android package to version name `1.0.5` (version code `6`), passed release metadata/signing-continuity verification, and made the build use the release tag as its displayed label. |
-| **v1.0.4b** | Added the GitHub Releases update checker: automatic checks on app launch (at most once every 24 hours), a manual **Check for updates** action in Settings, release notes and APK/release-page links, and a backup reminder before updating. The app version was `1.0.4` (version code `5`). |
-| **v1.0.4a** | An early release tag that accidentally republished the previous v1.0.3 build. The APK still reported version name `1.0.3` (version code `4`) and did **not** include the update checker. |
-| **v1.0.3** | Added a subtle, dynamically read app-version label to the bottom-right of the Home screen. The label is shown only on Home, not on Tasks, Focus, Flip or Stats. |
-| **v1.0.2** | Added the Room database foundation for persistent local task and focus-session storage. Added a persistent focus timer that retains its configuration and running deadline across app restarts, plus offline JSON backup export and validated backup restore. |
-| **v1.0.1** | Public release featuring the focus timer, task management and study-tracking tools. |
-| **v1.0.0** | First public release of the standalone StudyFocus app. |
+The complete version history is maintained separately, with expandable release notes for each version.
 
-**Version note:** `v1.0.4c` was considered for an additional fix, but it was never committed or released. We skipped that suffix and moved directly to `v1.0.5`, avoiding a version-label format that the update checker would not compare correctly.
+**[View StudyFocus version history](versions.html)**
 
 See the [GitHub Releases page](https://github.com/CarbonSteel18/StudyFocus-Public/releases) for APK downloads and release details.
 
