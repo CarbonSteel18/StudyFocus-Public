@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>StudyFocus — Version History</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: #121a2b;
+      --panel-hover: #182338;
+      --text: #edf2ff;
+      --muted: #a8b4ca;
+      --accent: #83aaff;
+      --border: #28364d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 36px 18px 56px;
+      background: radial-gradient(ellipse at top, #172541 0, var(--bg) 55%);
+      color: var(--text);
+      font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main { width: min(780px, 100%); margin: 0 auto; }
+    header { margin-bottom: 28px; }
+    .eyebrow {
+      color: var(--accent);
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 6px 0 8px; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; }
+    .intro { margin: 0; color: var(--muted); }
+    .release {
+      margin: 12px 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--panel) 94%, transparent);
+    }
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 17px 19px;
+      cursor: pointer;
+      list-style: none;
+      font-weight: 700;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "+";
+      color: var(--accent);
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+    details[open] summary { background: var(--panel-hover); }
+    details[open] summary::after { content: "−"; }
+    summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+    .version { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .tag {
+      padding: 2px 9px;
+      border: 1px solid #39517a;
+      border-radius: 999px;
+      color: #c9dcff;
+      font-size: .75rem;
+      font-weight: 600;
+    }
+    .brief { color: var(--muted); font-size: .9rem; font-weight: 500; }
+    .content { padding: 2px 20px 18px; color: var(--muted); }
+    .content p { margin: 10px 0; }
+    .content ul { margin: 8px 0 0; padding-left: 21px; }
+    .content li { margin: 5px 0; }
+    .note {
+      margin-top: 22px;
+      padding: 15px 17px;
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--muted);
+    }
+    a { color: var(--accent); }
+    footer { margin-top: 30px; color: var(--muted); font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">StudyFocus · Public edition</div>
+      <h1>Version history</h1>
+      <p class="intro">A release-by-release record of what changed in StudyFocus. Select a version to expand its notes.</p>
+    </header>
+
+    <details class="release" open>
+      <summary><span class="version">v1.0.5 <span class="tag">Latest documented</span></span><span class="brief">Version display and release-label fixes</span></summary>
+      <div class="content">
+        <p>Corrected version reporting so the exact release tag appears on both the Home and Settings screens.</p>
+        <ul>
+          <li>Android version name: <strong>1.0.5</strong>; version code: <strong>6</strong>.</li>
+          <li>Updated the build to use the release tag as its displayed version label.</li>
+          <li>Release metadata and signing continuity were verified.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.4b</span><span class="brief">GitHub Releases update checker</span></summary>
+      <div class="content">
+        <p>Introduced update checks using the GitHub Releases page.</p>
+        <ul>
+          <li>Automatic check on app launch, limited to at most once every 24 hours.</li>
+          <li>Manual <strong>Check for updates</strong> action in Settings.</li>
+          <li>Release notes with links to the APK or release page.</li>
+          <li>Backup reminder before updating.</li>
+          <li>Android version name: <strong>1.0.4</strong>; version code: <strong>5</strong>.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.4a <span class="tag">Superseded</span></span><span class="brief">Early release tag; previous build republished</span></summary>
+      <div class="content">
+        <p>This early release tag accidentally republished the previous v1.0.3 build.</p>
+        <ul>
+          <li>The APK still reported version name <strong>1.0.3</strong> and version code <strong>4</strong>.</li>
+          <li>It did not include the update checker.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.3</span><span class="brief">Home-screen app-version label</span></summary>
+      <div class="content">
+        <p>Added a subtle, dynamically read app-version label at the bottom-right of the Home screen. It appears on Home only, not on Tasks, Focus, Flip or Stats.</p>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.2</span><span class="brief">Persistent local data and backups</span></summary>
+      <div class="content">
+        <ul>
+          <li>Added Room database storage for local tasks and focus-session history.</li>
+          <li>Added a persistent focus timer that retains its configuration and running deadline across app restarts.</li>
+          <li>Added offline JSON backup export and validated backup restore.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.1</span><span class="brief">First feature-complete public release</span></summary>
+      <div class="content">
+        <p>Public release featuring the focus timer, task management and study-tracking tools.</p>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.0</span><span class="brief">Initial standalone release</span></summary>
+      <div class="content">
+        <p>First public release of the standalone StudyFocus app.</p>
+      </div>
+    </details>
+
+    <aside class="note">
+      <strong>Version note:</strong> v1.0.4c was considered for an additional fix, but it was never committed or released. The project skipped that suffix and moved directly to v1.0.5.
+    </aside>
+
+    <footer>
+      <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases">Browse GitHub releases and APK downloads</a>
+      · <a href="https://github.com/CarbonSteel18/StudyFocus-Public">StudyFocus on GitHub</a>
+    </footer>
+  </main>
+</body>
+</html>
