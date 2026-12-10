@@ -86,15 +86,36 @@
     }
     a { color: var(--accent); }
     footer { margin-top: 30px; color: var(--muted); font-size: .9rem; }
+    .back-link { display:inline-flex; align-items:center; gap:9px; margin:0 0 24px; padding:10px 14px; border:1px solid var(--border); border-radius:10px; color:var(--text); text-decoration:none; font-size:.9rem; font-weight:700; transition:background .2s, transform .2s, border-color .2s; }
+    .back-link:hover { background:var(--panel-hover); border-color:var(--accent); transform:translateX(-3px); }
+    .tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:22px 0 18px; }
+    .tools input { flex:1 1 220px; min-width:0; padding:11px 13px; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text); font:inherit; }
+    .tools input:focus { outline:2px solid var(--accent); outline-offset:2px; }
+    .tool-btn { padding:10px 13px; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text); font:600 .85rem system-ui,sans-serif; cursor:pointer; transition:background .2s,border-color .2s; }
+    .tool-btn:hover { background:var(--panel-hover); border-color:var(--accent); }
+    .empty { display:none; padding:18px; border:1px dashed var(--border); border-radius:12px; color:var(--muted); text-align:center; }
+    .release { transition:border-color .2s, transform .2s; }
+    .release:hover { border-color:#49648e; }
+    .release[hidden] { display:none; }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
   </style>
 </head>
 <body>
   <main>
+    <a class="back-link" href="https://carbonsteel18.github.io/StudyFocus-Public/" aria-label="Back to the StudyFocus home page">← <span>Back to StudyFocus</span></a>
     <header>
       <div class="eyebrow">StudyFocus · Public edition</div>
       <h1>Version history</h1>
       <p class="intro">A release-by-release record of what changed in StudyFocus. Select a version to expand its notes.</p>
     </header>
+
+    <div class="tools" role="search" aria-label="Search version history">
+      <input id="versionSearch" type="search" placeholder="Search versions or changes…" aria-label="Search versions or release notes">
+      <button class="tool-btn" id="expandAll" type="button">Expand all</button>
+      <button class="tool-btn" id="collapseAll" type="button">Collapse all</button>
+    </div>
+    <p class="intro" id="resultCount" aria-live="polite">Showing all documented releases.</p>
+    <p class="empty" id="noResults">No matching versions. Try another search.</p>
 
     <details class="release" open>
       <summary><span class="version">v1.0.5 <span class="tag">Latest documented</span></span><span class="brief">Version display and release-label fixes</span></summary>
@@ -172,7 +193,30 @@
     <footer>
       <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases">Browse GitHub releases and APK downloads</a>
       · <a href="https://github.com/CarbonSteel18/StudyFocus-Public">StudyFocus on GitHub</a>
+      <p><a class="back-link" href="https://carbonsteel18.github.io/StudyFocus-Public/">← Back to the main StudyFocus page</a></p>
     </footer>
   </main>
+  <script>
+    const releases = [...document.querySelectorAll('.release')];
+    const search = document.getElementById('versionSearch');
+    const count = document.getElementById('resultCount');
+    const empty = document.getElementById('noResults');
+
+    function filterReleases() {
+      const query = search.value.trim().toLowerCase();
+      let visible = 0;
+      releases.forEach(item => {
+        const match = item.textContent.toLowerCase().includes(query);
+        item.hidden = !match;
+        if (match) visible++;
+      });
+      count.textContent = query ? `Showing ${visible} of ${releases.length} matching releases.` : `Showing all ${releases.length} documented releases.`;
+      empty.style.display = visible ? 'none' : 'block';
+    }
+    search.addEventListener('input', filterReleases);
+    document.getElementById('expandAll').addEventListener('click', () => releases.forEach(item => { if (!item.hidden) item.open = true; }));
+    document.getElementById('collapseAll').addEventListener('click', () => releases.forEach(item => item.open = false));
+    filterReleases();
+  </script>
 </body>
 </html>
