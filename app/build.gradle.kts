@@ -34,6 +34,9 @@ if (versionMajor > 210 || versionMinor > 99 || versionPatch > 99 || suffixOrdina
 val appVersionName = "$versionMajor.$versionMinor.$versionPatch$versionSuffix"
 val appVersionCode = versionMajor * 10_000_000 + versionMinor * 100_000 +
     versionPatch * 1_000 + suffixOrdinal
+if (appVersionCode > 2_100_000_000) {
+    throw GradleException("Generated Android versionCode exceeds 2,100,000,000: $appVersionCode")
+}
 val releaseLabel = "v$appVersionName"
 
 android {
