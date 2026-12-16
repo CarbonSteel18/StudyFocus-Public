@@ -944,7 +944,32 @@ class MainActivity : Activity() {
     }
     private fun settings() {
         val appCard = card(page)
-        appCard.addView(txt("APP INFORMATION", 10f, ACCENT, true)); gap(appCard, 8)
+        val appHeading = row().apply { gravity = Gravity.CENTER_VERTICAL }
+        appHeading.addView(txt("APP INFORMATION", 10f, ACCENT, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val privacyInfo = TextView(this).apply {
+            text = "i"
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(2), Color.WHITE)
+            }
+            contentDescription = "Data and privacy information"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Data & Privacy")
+                    .setMessage("Your tasks and focus history are stored locally on this device. StudyFocus does not sync this information to an online account.")
+                    .setPositiveButton("Got it", null)
+                    .show()
+            }
+        }
+        appHeading.addView(privacyInfo, LinearLayout.LayoutParams(dp(32), dp(32)))
+        appCard.addView(appHeading); gap(appCard, 8)
         appCard.addView(txt("StudyFocus", 17f, FG, true))
         appCard.addView(txt("Installed version: " + BuildConfig.RELEASE_LABEL, 12f, MUTED)); gap(appCard, 10)
         appCard.addView(txt("Check GitHub for the latest official release. Updates are never installed without your approval.", 12f, MUTED)); gap(appCard, 10)
@@ -953,10 +978,6 @@ class MainActivity : Activity() {
         val info = card(page)
         info.addView(txt("UPDATES", 10f, ACCENT, true)); gap(info, 7)
         info.addView(txt("Automatic checks happen when you open StudyFocus, at most once every 24 hours. Manual checks are always available here. No background polling is used.", 12f, MUTED))
-
-        val privacy = card(page)
-        privacy.addView(txt("DATA & PRIVACY", 10f, ACCENT, true)); gap(privacy, 7)
-        privacy.addView(txt("Your tasks and focus history are stored locally on this device. StudyFocus does not sync this information to an online account.", 12f, MUTED))
     }
 
     private var updateCheckInProgress = false
