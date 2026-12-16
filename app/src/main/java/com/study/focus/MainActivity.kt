@@ -446,20 +446,7 @@ class MainActivity : Activity() {
         applyFlipImmersiveMode(false)
         val root = col().apply { setBackgroundColor(BG) }
         val head = row().apply { setPadding(dp(20), dp(18), dp(20), dp(12)) }
-        val brand = col()
-        val brandLine = row()
-        val brandIcon = ImageView(this).apply {
-            setImageResource(R.drawable.studyfocus_mark)
-            background = shape(FIELD)
-            setPadding(dp(5), dp(5), dp(5), dp(5))
-            scaleType = ImageView.ScaleType.FIT_CENTER
-        }
-        brandLine.addView(brandIcon, LinearLayout.LayoutParams(dp(30), dp(30)).apply { rightMargin = dp(8) })
-        brandLine.addView(txt("STUDYFOCUS", 10f, ACCENT, true))
-        brand.addView(brandLine)
-        brand.addView(txt(tab, 25f, FG, true))
-        head.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(txt("●", 14f, GREEN, true))
+        head.addView(txt(tab, 25f, FG, true), LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(head)
         val scroll = ScrollView(this)
         page = col().apply { setPadding(dp(20), dp(8), dp(20), dp(18)) }
