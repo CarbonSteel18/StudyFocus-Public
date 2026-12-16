@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: "Release tag to publish (for example, v1.0.5)"
+        description: "Release tag to publish (for example, v1.0.5a)"
         required: true
         type: string
 
@@ -64,6 +64,8 @@ jobs:
         run: gradle --no-daemon assembleRelease
 
       - name: Verify package identity and signing continuity
+        env:
+          RELEASE_TAG: ${{ inputs.tag_name || github.ref_name }}
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
@@ -73,10 +75,46 @@ jobs:
           test -n "$APKSIGNER"
           test -n "$AAPT"
 
-          # Confirm the new APK is correctly signed and is the intended update.
+          # Calculate the same monotonically increasing code used by Gradle.
+          VERSION_NAME="$(python3 - "$RELEASE_TAG" <<'PY'
+          import re
+          import sys
+
+          match = re.fullmatch(r"v?(\\d+)\\.(\\d+)\\.(\\d+)([a-z]*)", sys.argv[1], re.IGNORECASE)
+          if not match:
+              raise SystemExit(f"Invalid release tag: {sys.argv[1]}")
+          major, minor, patch = map(int, match.group(1, 2, 3))
+          suffix = match.group(4).lower()
+          ordinal = 0
+          for char in suffix:
+              ordinal = ordinal * 26 + ord(char) - ord("a") + 1
+          if major > 210 or minor > 99 or patch > 99 or ordinal > 999:
+              raise SystemExit("Release tag exceeds supported Android versionCode range")
+          print(f"{major}.{minor}.{patch}{suffix}")
+          PY
+          )"
+          EXPECTED_VERSION_CODE="$(python3 - "$RELEASE_TAG" <<'PY'
+          import re
+          import sys
+
+          match = re.fullmatch(r"v?(\\d+)\\.(\\d+)\\.(\\d+)([a-z]*)", sys.argv[1], re.IGNORECASE)
+          if not match:
+              raise SystemExit(f"Invalid release tag: {sys.argv[1]}")
+          major, minor, patch = map(int, match.group(1, 2, 3))
+          suffix = match.group(4).lower()
+          ordinal = 0
+          for char in suffix:
+              ordinal = ordinal * 26 + ord(char) - ord("a") + 1
+          if major > 210 or minor > 99 or patch > 99 or ordinal > 999:
+              raise SystemExit("Release tag exceeds supported Android versionCode range")
+          print(major * 10000000 + minor * 100000 + patch * 1000 + ordinal)
+          PY
+          )"
+
+          # Confirm the APK metadata matches the release tag and is correctly signed.
           "$APKSIGNER" verify --verbose "$APK"
           BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
-          echo "$BADGING" | grep -F "package: name='com.study.focus' versionCode='6' versionName='1.0.5'"
+          echo "$BADGING" | grep -F "package: name='com.study.focus' versionCode='$EXPECTED_VERSION_CODE' versionName='$VERSION_NAME'"
 
           # Compare the new signer with the original public v1.0.0 release.
           OLD_APK="$RUNNER_TEMP/studyfocus-v1.0.0.apk"
@@ -95,7 +133,7 @@ jobs:
           echo "Original signing certificate continuity verified."
 
           mkdir -p release-assets
-          cp "$APK" "release-assets/StudyFocus-${{ inputs.tag_name || github.ref_name }}.apk"
+          cp "$APK" "release-assets/StudyFocus-$RELEASE_TAG.apk"
 
       - name: Upload APK build artifact
         uses: actions/upload-artifact@v4
