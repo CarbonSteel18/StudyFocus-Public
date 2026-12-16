@@ -118,7 +118,22 @@
     <p class="empty" id="noResults">No matching versions. Try another search.</p>
 
     <details class="release" open>
-      <summary><span class="version">v1.0.5a <span class="tag">Latest · Testing</span></span><span class="brief">Dashboard and Backup &amp; Restore improvements</span></summary>
+      <summary><span class="version">v1.0.5b <span class="tag">Latest</span></span><span class="brief">Release versioning and update detection fixes</span></summary>
+      <div class="content">
+        <p>Corrected release metadata and update detection following the v1.0.5a test build.</p>
+        <ul>
+          <li>Version comparison now correctly recognizes alphabetic build revisions: 1.0.5 &lt; 1.0.5a &lt; 1.0.5b &lt; 1.0.6.</li>
+          <li>Android version name is derived from the release tag: <strong>1.0.5b</strong>.</li>
+          <li>Android version code is <strong>10005002</strong>, allowing installation over earlier v1.0.5 and v1.0.5a builds.</li>
+          <li>Release workflow validates APK package metadata and signing continuity before publishing.</li>
+          <li>Added automated tests for version suffix and numeric version ordering.</li>
+        </ul>
+        <p><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/tag/v1.0.5b" target="_blank" rel="noopener">View v1.0.5b release</a></p>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.5a <span class="tag">Previous test build</span></span><span class="brief">Dashboard and Backup &amp; Restore improvements</span></summary>
       <div class="content">
         <p>Test release for real-device evaluation of the dashboard and Backup &amp; Restore polish merged in PR #8.</p>
         <ul>
