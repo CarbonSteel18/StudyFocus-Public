@@ -107,7 +107,10 @@ jobs:
               ordinal = ordinal * 26 + ord(char) - ord("a") + 1
           if major > 210 or minor > 99 or patch > 99 or ordinal > 999:
               raise SystemExit("Release tag exceeds supported Android versionCode range")
-          print(major * 10000000 + minor * 100000 + patch * 1000 + ordinal)
+          version_code = major * 10000000 + minor * 100000 + patch * 1000 + ordinal
+          if version_code > 2100000000:
+              raise SystemExit("Generated Android versionCode exceeds 2,100,000,000")
+          print(version_code)
           PY
           )"
 
