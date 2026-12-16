@@ -8,11 +8,33 @@ val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
 val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-val appVersionName = "1.0.5"
-val releaseLabel = System.getenv("STUDYFOCUS_RELEASE_LABEL")
+
+// Release tags define both the visible app version and Android's install ordering.
+// Example: v1.0.5 < v1.0.5a < v1.0.5b < v1.0.6.
+val requestedReleaseTag = System.getenv("STUDYFOCUS_RELEASE_LABEL")
     ?.takeIf { it.isNotBlank() }
     ?: System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }
-    ?: "v$appVersionName"
+    ?: "v1.0.5"
+val releaseVersionMatch = Regex("^v?(\\d+)\\.(\\d+)\\.(\\d+)([a-z]*)$", RegexOption.IGNORE_CASE)
+    .matchEntire(requestedReleaseTag)
+    ?: throw GradleException("Invalid StudyFocus release tag: $requestedReleaseTag")
+
+val versionMajor = releaseVersionMatch.groupValues[1].toInt()
+val versionMinor = releaseVersionMatch.groupValues[2].toInt()
+val versionPatch = releaseVersionMatch.groupValues[3].toInt()
+val versionSuffix = releaseVersionMatch.groupValues[4].lowercase()
+val suffixOrdinal = versionSuffix.fold(0) { total, character ->
+    total * 26 + (character - 'a' + 1)
+}
+
+if (versionMajor > 210 || versionMinor > 99 || versionPatch > 99 || suffixOrdinal > 999) {
+    throw GradleException("Release version is outside the supported Android versionCode range: $requestedReleaseTag")
+}
+
+val appVersionName = "$versionMajor.$versionMinor.$versionPatch$versionSuffix"
+val appVersionCode = versionMajor * 10_000_000 + versionMinor * 100_000 +
+    versionPatch * 1_000 + suffixOrdinal
+val releaseLabel = "v$appVersionName"
 
 android {
     namespace = "com.study.focus"
@@ -22,9 +44,9 @@ android {
         applicationId = "com.study.focus"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
+        versionCode = appVersionCode
         versionName = appVersionName
-        buildConfigField("String", "RELEASE_LABEL", "\"$releaseLabel\"")
+        buildConfigField("String", "RELEASE_LABEL", "\\"$releaseLabel\\"")
     }
 
     buildFeatures {
