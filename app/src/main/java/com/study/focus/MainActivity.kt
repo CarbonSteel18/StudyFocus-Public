@@ -133,6 +133,8 @@ class MainActivity : Activity() {
     private val pendingSessions = mutableListOf<Session>()
     private lateinit var page: LinearLayout
     private var tab = "Home"
+    private var tasksSection = "Tasks"
+    private var focusSection = "Timer"
     private var due = 0L
     private var subject = "General"
     private var duration = 25
@@ -153,7 +155,7 @@ class MainActivity : Activity() {
     private val flipHandler = Handler(Looper.getMainLooper())
     private val flipTicker = object : Runnable {
         override fun run() {
-            if (tab == "Flip") updateFlipClock()
+            if (tab == "Focus" && focusSection == "Flip Clock") updateFlipClock()
             flipHandler.postDelayed(this, 1000L)
         }
     }
@@ -213,7 +215,7 @@ class MainActivity : Activity() {
                 }
                 backupPrefs.edit().putLong("last_export_at", System.currentTimeMillis()).apply()
                 Toast.makeText(this@MainActivity, "Backup exported successfully.", Toast.LENGTH_LONG).show()
-                if (tab == "Stats") show()
+                if (tab == "Tasks" && tasksSection == "Stats") show()
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 Toast.makeText(this@MainActivity, "Backup failed: ${error.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
@@ -268,11 +270,10 @@ class MainActivity : Activity() {
     }
 
     override fun onBackPressed() {
-        if (tab == "Flip") {
-            tab = "Home"
-            show()
-        } else {
-            super.onBackPressed()
+        when {
+            tab == "Focus" && focusSection == "Flip Clock" -> { focusSection = "Timer"; show() }
+            tab == "Tasks" && tasksSection == "Stats" -> { tasksSection = "Tasks"; show() }
+            else -> super.onBackPressed()
         }
     }
 
@@ -436,7 +437,7 @@ class MainActivity : Activity() {
         background = shape(FIELD)
     }
     private fun show() {
-        if (tab == "Flip") {
+        if (tab == "Focus" && focusSection == "Flip Clock") {
             applyFlipImmersiveMode(true)
             flipControlsVisible = false
             flipTimer()
@@ -457,22 +458,56 @@ class MainActivity : Activity() {
         brandLine.addView(txt("STUDYFOCUS", 10f, ACCENT, true))
         brand.addView(brandLine)
         brand.addView(txt(tab, 25f, FG, true))
-        head.addView(brand, LinearLayout.LayoutParams(0, -2, 1f)); head.addView(txt("●", 14f, GREEN, true))
+        head.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(txt("●", 14f, GREEN, true))
         root.addView(head)
         val scroll = ScrollView(this)
         page = col().apply { setPadding(dp(20), dp(8), dp(20), dp(18)) }
-        scroll.addView(page); root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        scroll.addView(page)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (tab == "Tasks") {
+            page.addView(sectionSwitch("Tasks", "Stats", tasksSection) { tasksSection = it; show() })
+        } else if (tab == "Focus") {
+            page.addView(sectionSwitch("Timer", "Flip Clock", focusSection) { focusSection = it; show() })
+        }
         val nav = row().apply { background = shape(CARD); setPadding(dp(5), dp(5), dp(5), dp(5)) }
-        listOf("Home", "Tasks", "Focus", "Flip", "Stats", "Settings").forEach { name ->
-            nav.addView(txt(name, 12f, if (tab == name) ACCENT else MUTED, tab == name).apply {
-                gravity = Gravity.CENTER; setPadding(dp(4), dp(12), dp(4), dp(12))
+        listOf(Triple("Home", "⌂", "Home"), Triple("Tasks", "☷", "Tasks"),
+            Triple("Focus", "◷", "Focus"), Triple("Settings", "⚙", "Settings")).forEach { (name, symbol, label) ->
+            val selected = tab == name
+            val item = col().apply {
+                gravity = Gravity.CENTER
+                background = if (selected) shape(FIELD) else null
+                setPadding(dp(3), dp(7), dp(3), dp(7))
+                isClickable = true; isFocusable = true; contentDescription = label
                 setOnClickListener { tab = name; show() }
-            }, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            item.addView(txt(symbol, 19f, if (selected) PURPLE_LIGHT else MUTED, selected).apply { gravity = Gravity.CENTER })
+            item.addView(txt(label, 10f, if (selected) PURPLE_LIGHT else MUTED, selected).apply { gravity = Gravity.CENTER })
+            nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
         }
         root.addView(nav, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(4), dp(12), dp(10)) })
         setContentView(root)
-        when (tab) { "Home" -> home(); "Tasks" -> tasks(); "Focus" -> focus(); "Flip" -> flipTimer(); "Stats" -> stats(); "Settings" -> settings() }
+        when (tab) {
+            "Home" -> home()
+            "Tasks" -> if (tasksSection == "Stats") stats() else tasks()
+            "Focus" -> focus()
+            "Settings" -> settings()
+        }
     }
+    private fun sectionSwitch(first: String, second: String, selected: String, onSelect: (String) -> Unit): LinearLayout {
+        val switch = row().apply { background = shape(CARD); setPadding(dp(4), dp(4), dp(4), dp(4)) }
+        listOf(first, second).forEach { label ->
+            val active = selected == label
+            val option = txt(label, 13f, if (active) FG else MUTED, active).apply {
+                gravity = Gravity.CENTER; background = if (active) shape(FIELD) else null
+                setPadding(dp(8), dp(11), dp(8), dp(11)); isClickable = true; isFocusable = true
+                setOnClickListener { onSelect(label) }
+            }
+            switch.addView(option, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
+        }
+        return switch
+    }
+
     private fun metric(p: LinearLayout, v: String, cap: String, c: Int) {
         val b = col(); b.addView(txt(v, 22f, c, true)); b.addView(txt(cap, 10f, MUTED))
         p.addView(b, LinearLayout.LayoutParams(0, -2, 1f))
@@ -693,7 +728,10 @@ class MainActivity : Activity() {
         timerEndAtMillis = System.currentTimeMillis() + left
         persistTimerState()
         timer = object : CountDownTimer(left, 1000L) {
-            override fun onTick(ms: Long) { left = ms; if (tab == "Focus") show() }
+            override fun onTick(ms: Long) {
+                left = ms
+                if (tab == "Focus" && focusSection == "Timer") show()
+            }
             override fun onFinish() {
                 left = 0L
                 running = false
@@ -807,10 +845,7 @@ class MainActivity : Activity() {
             flipTimer()
         })
         gap(controls, 7)
-        controls.addView(btn("Back to StudyFocus", false) {
-            tab = "Home"
-            show()
-        })
+        controls.addView(btn("Back to Focus Timer", false) { focusSection = "Timer"; show() })
         val controlParams = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
             setMargins(dp(18), 0, dp(18), dp(22))
         }
@@ -860,7 +895,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateFlipClock() {
-        if (tab != "Flip" || flipDigitViews.isEmpty()) return
+        if (tab != "Focus" || focusSection != "Flip Clock" || flipDigitViews.isEmpty()) return
         val (digits, period) = currentFlipTime()
         if (digits.length != flipDigitViews.size) {
             flipTimer()
@@ -944,7 +979,32 @@ class MainActivity : Activity() {
     }
     private fun settings() {
         val appCard = card(page)
-        appCard.addView(txt("APP INFORMATION", 10f, ACCENT, true)); gap(appCard, 8)
+        val appHeading = row().apply { gravity = Gravity.CENTER_VERTICAL }
+        appHeading.addView(txt("APP INFORMATION", 10f, ACCENT, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val privacyInfo = TextView(this).apply {
+            text = "i"
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(2), Color.WHITE)
+            }
+            contentDescription = "Data and privacy information"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Data & Privacy")
+                    .setMessage("Your tasks and focus history are stored locally on this device. StudyFocus does not sync this information to an online account.")
+                    .setPositiveButton("Got it", null)
+                    .show()
+            }
+        }
+        appHeading.addView(privacyInfo, LinearLayout.LayoutParams(dp(36), dp(36)))
+        appCard.addView(appHeading); gap(appCard, 8)
         appCard.addView(txt("StudyFocus", 17f, FG, true))
         appCard.addView(txt("Installed version: " + BuildConfig.RELEASE_LABEL, 12f, MUTED)); gap(appCard, 10)
         appCard.addView(txt("Check GitHub for the latest official release. Updates are never installed without your approval.", 12f, MUTED)); gap(appCard, 10)
@@ -989,7 +1049,7 @@ class MainActivity : Activity() {
         val downloadUrl = update.apkUrl ?: update.releaseUrl
         AlertDialog.Builder(this)
             .setTitle("StudyFocus update available")
-            .setMessage("${update.releaseName}\nVersion: v${update.version}\n\n$notes\n\nBefore installing, export a backup from Stats → Data Backup as a precaution.")
+            .setMessage("${update.releaseName}\nVersion: v${update.version}\n\n$notes\n\nBefore installing, export a backup from Tasks → Stats → Backup & Restore as a precaution.")
             .setNegativeButton("Later", null)
             .setPositiveButton(if (update.apkUrl != null) "Download update" else "View release") { _, _ ->
                 try {
