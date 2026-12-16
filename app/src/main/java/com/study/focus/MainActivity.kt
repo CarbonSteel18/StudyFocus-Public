@@ -447,7 +447,6 @@ class MainActivity : Activity() {
         val root = col().apply { setBackgroundColor(BG) }
         val head = row().apply { setPadding(dp(20), dp(18), dp(20), dp(12)) }
         head.addView(txt(tab, 25f, FG, true), LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(txt("●", 14f, GREEN, true))
         root.addView(head)
         val scroll = ScrollView(this)
         page = col().apply { setPadding(dp(20), dp(8), dp(20), dp(18)) }
