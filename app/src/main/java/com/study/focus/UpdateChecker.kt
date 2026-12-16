@@ -29,6 +29,7 @@ object UpdateChecker {
     private const val FAILURE_KEY = "last_failed_check"
     private const val SUCCESS_INTERVAL_MS = 24L * 60L * 60L * 1000L
     private const val FAILURE_INTERVAL_MS = 15L * 60L * 1000L
+    private val VERSION_PATTERN = Regex("^v?(\\d+)\\.(\\d+)\\.(\\d+)([a-z]*)$", RegexOption.IGNORE_CASE)
 
     suspend fun check(context: Context, force: Boolean): UpdateCheckResult =
         withContext(Dispatchers.IO) {
@@ -119,15 +120,29 @@ object UpdateChecker {
             }
         }
 
-    private fun compareVersions(first: String, second: String): Int {
-        val a = Regex("\\d+").findAll(first).map { it.value.toLongOrNull() ?: 0L }.toList()
-        val b = Regex("\\d+").findAll(second).map { it.value.toLongOrNull() ?: 0L }.toList()
-        val count = maxOf(a.size, b.size)
-        for (index in 0 until count) {
-            val left = a.getOrElse(index) { 0L }
-            val right = b.getOrElse(index) { 0L }
+    /**
+     * Release suffixes are sequential build revisions, not prerelease markers:
+     * 1.0.5 < 1.0.5a < 1.0.5b < 1.0.6.
+     */
+    internal fun compareVersions(first: String, second: String): Int {
+        val a = VERSION_PATTERN.matchEntire(first.trim())
+            ?: return first.compareTo(second, ignoreCase = true)
+        val b = VERSION_PATTERN.matchEntire(second.trim())
+            ?: return first.compareTo(second, ignoreCase = true)
+
+        for (index in 1..3) {
+            val left = a.groupValues[index].toLong()
+            val right = b.groupValues[index].toLong()
             if (left != right) return left.compareTo(right)
         }
-        return 0
+
+        val leftSuffix = suffixOrdinal(a.groupValues[4])
+        val rightSuffix = suffixOrdinal(b.groupValues[4])
+        return leftSuffix.compareTo(rightSuffix)
     }
+
+    private fun suffixOrdinal(suffix: String): Long =
+        suffix.lowercase().fold(0L) { total, character ->
+            total * 26L + (character - 'a' + 1)
+        }
 }
