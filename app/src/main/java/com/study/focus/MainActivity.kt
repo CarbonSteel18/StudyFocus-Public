@@ -40,13 +40,14 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private const val BG = 0xFF090A0B.toInt()
-private const val CARD = 0xFF17191B.toInt()
-private const val FIELD = 0xFF25292C.toInt()
-private const val FG = 0xFFE7E9EB.toInt()
-private const val MUTED = 0xFF969DA2.toInt()
-private const val ACCENT = 0xFFC0C6CA.toInt()
-private const val GREEN = 0xFF70D6A2.toInt()
+private const val BG = 0xFF101113.toInt()          // Matte black with a subtle silver undertone
+private const val CARD = 0xFF27232D.toInt()        // Elevated charcoal-purple
+private const val FIELD = 0xFF34303B.toInt()
+private const val FG = 0xFFF1EFF4.toInt()
+private const val MUTED = 0xFFA6A2AD.toInt()       // Soft matte silver
+private const val ACCENT = 0xFFA78BFA.toInt()      // Violet
+private const val GREEN = 0xFF83D6B0.toInt()
+private const val PURPLE_LIGHT = 0xFFC4B5FD.toInt()
 private val SUBJECTS = listOf("General", "Physics", "Chemistry", "Mathematics", "Biology", "English")
 
 private data class Task(val id: Long, val title: String, val subject: String, val priority: Int, val due: Long, val done: Boolean)
@@ -139,6 +140,7 @@ class MainActivity : Activity() {
     private var running = false
     private var timerEndAtMillis = 0L
     private val timerPrefs by lazy { getSharedPreferences("study_focus_timer", MODE_PRIVATE) }
+    private val backupPrefs by lazy { getSharedPreferences("study_focus_backup", MODE_PRIVATE) }
     private var timer: CountDownTimer? = null
     private val flipDigitViews = mutableListOf<TextView>()
     private var lastFlipDigits = ""
@@ -209,7 +211,9 @@ class MainActivity : Activity() {
                     contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(json) }
                         ?: throw IllegalStateException("Could not open the selected destination.")
                 }
+                backupPrefs.edit().putLong("last_export_at", System.currentTimeMillis()).apply()
                 Toast.makeText(this@MainActivity, "Backup exported successfully.", Toast.LENGTH_LONG).show()
+                if (tab == "Stats") show()
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 Toast.makeText(this@MainActivity, "Backup failed: ${error.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
@@ -393,7 +397,11 @@ class MainActivity : Activity() {
         }
     }
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
-    private fun shape(c: Int) = GradientDrawable().apply { setColor(c); cornerRadius = dp(15).toFloat() }
+    private fun shape(c: Int) = GradientDrawable().apply {
+        setColor(c)
+        cornerRadius = dp(15).toFloat()
+        if (c == CARD) setStroke(dp(1), 0xFF403A49.toInt())
+    }
     private fun txt(s: String, size: Float = 14f, color: Int = FG, bold: Boolean = false) = TextView(this).apply {
         text = s; textSize = size; setTextColor(color); if (bold) typeface = Typeface.DEFAULT_BOLD
     }
@@ -406,11 +414,11 @@ class MainActivity : Activity() {
     }
     private fun metalButton(primary: Boolean): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
-        if (primary) intArrayOf(0xFFD2D6D9.toInt(), 0xFF969FA4.toInt())
-        else intArrayOf(0xFF737D83.toInt(), 0xFF4A5359.toInt())
+        if (primary) intArrayOf(0xFFB9A2FF.toInt(), 0xFF8664D8.toInt())
+        else intArrayOf(0xFF393540.toInt(), 0xFF29262F.toInt())
     ).apply {
         cornerRadius = dp(15).toFloat()
-        setStroke(dp(1), if (primary) 0xFFE0E3E5.toInt() else 0xFF899197.toInt())
+        setStroke(dp(1), if (primary) 0xFFC9B8FF.toInt() else 0xFF514B59.toInt())
     }
     private fun btn(s: String, primary: Boolean = false, f: () -> Unit) = Button(this).apply {
         text = s; isAllCaps = false; textSize = 13f
@@ -471,31 +479,92 @@ class MainActivity : Activity() {
     }
     private fun home() {
         val all = taskList()
+        val sessions = sessionList()
+        val todaySessions = sessions.filter { today(it.ended) }
+        val todayMinutes = todaySessions.sumOf { it.seconds } / 60
+        val completed = all.count { it.done }
+        val pending = all.count { !it.done }
+        val completion = if (all.isEmpty()) 0 else completed * 100 / all.size
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val greeting = if (hour < 12) "Good morning." else if (hour < 17) "Good afternoon." else "Good evening."
+
         val welcome = card(page)
-        welcome.addView(txt("Make today count.", 23f, FG, true)); gap(welcome, 5)
-        welcome.addView(txt("Small focused sessions add up to big progress.", 13f, MUTED)); gap(welcome, 15)
-        val m = row()
-        metric(m, all.count { !it.done }.toString(), "To do", ACCENT)
-        metric(m, all.count { it.done }.toString(), "Completed", GREEN)
-        metric(m, (sessionList().filter { today(it.ended) }.sumOf { it.seconds } / 60).toString() + "m", "Focused today", 0xFFFFC979.toInt())
-        welcome.addView(m)
-        val f = card(page)
-        f.addView(txt("FOCUS SESSION", 10f, ACCENT, true)); gap(f, 7)
-        f.addView(txt("Ready for a distraction-free session?", 17f, FG, true)); gap(f)
-        f.addView(btn("Start focusing  →", true) { tab = "Focus"; show() })
-        val launch = card(page)
-        launch.addView(txt("QUICK LAUNCH", 10f, ACCENT, true)); gap(launch, 7)
-        launch.addView(btn("Open Spotify", false) { launchApp("com.spotify.music", "Spotify") })
-        val nextCard = card(page)
-        nextCard.addView(txt("UP NEXT", 10f, ACCENT, true)); gap(nextCard, 8)
-        val next = all.filter { !it.done }.sortedBy { if (it.due == 0L) Long.MAX_VALUE else it.due }.take(5)
-        if (next.isEmpty()) nextCard.addView(txt("You're all caught up. Add a task when you're ready.", 13f, MUTED))
-        next.forEach { t ->
-            nextCard.addView(txt(t.subject + "  ·  " + t.title, 14f))
-            if (t.due > 0) nextCard.addView(txt("Due " + df.format(Date(t.due)), 10f, MUTED))
-            gap(nextCard, 7)
+        welcome.addView(txt(greeting, 22f, FG, true))
+        gap(welcome, 4)
+        welcome.addView(txt(SimpleDateFormat("EEEE, dd MMMM", Locale.getDefault()).format(Date()), 12f, MUTED))
+        gap(welcome, 15)
+        val overview = row()
+        metric(overview, "$todayMinutes min", "Focused today", ACCENT)
+        metric(overview, pending.toString(), "Tasks to do", PURPLE_LIGHT)
+        metric(overview, "$completion%", "Completed", GREEN)
+        welcome.addView(overview)
+
+        val focusCard = card(page)
+        focusCard.addView(txt("FOCUS SESSION", 10f, ACCENT, true)); gap(focusCard, 7)
+        focusCard.addView(txt(if (running) "Your session is in progress." else "Make some space for focused work.", 17f, FG, true)); gap(focusCard, 5)
+        focusCard.addView(txt(if (running) "Time remaining · ${time(left)}" else "A little progress, one session at a time.", 12f, MUTED)); gap(focusCard, 12)
+        focusCard.addView(btn(if (running) "Continue focusing  →" else "Start focusing  →", true) { tab = "Focus"; show() })
+
+        val tasksCard = card(page)
+        tasksCard.addView(txt("TODAY'S TASKS", 10f, ACCENT, true)); gap(tasksCard, 8)
+        val next = all.filter { !it.done }
+            .sortedWith(compareBy<Task> { if (it.due == 0L) Long.MAX_VALUE else it.due }.thenBy { it.priority })
+            .take(4)
+        if (next.isEmpty()) {
+            tasksCard.addView(txt("You're all caught up. Add a task whenever you're ready.", 13f, MUTED))
+        } else {
+            next.forEach { task ->
+                val line = row()
+                line.addView(txt("○", 17f, ACCENT, true).apply { setPadding(0, 0, dp(9), 0) })
+                val detail = col()
+                detail.addView(txt(task.title, 13f, FG, true))
+                val dueLabel = if (task.due > 0L) " · Due " + df.format(Date(task.due)) else ""
+                detail.addView(txt(task.subject + dueLabel, 10f, MUTED))
+                line.addView(detail, LinearLayout.LayoutParams(0, -2, 1f))
+                tasksCard.addView(line); gap(tasksCard, 9)
+            }
         }
-        nextCard.addView(btn("View all tasks", false) { tab = "Tasks"; show() })
+        tasksCard.addView(btn("View all tasks  →", false) { tab = "Tasks"; show() })
+
+        val weekCard = card(page)
+        weekCard.addView(txt("WEEKLY FOCUS", 10f, ACCENT, true)); gap(weekCard, 5)
+        weekCard.addView(txt("Your focused minutes over the last seven days.", 11f, MUTED)); gap(weekCard, 12)
+        val daily = (6 downTo 0).map { offset ->
+            val startDay = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                add(Calendar.DAY_OF_YEAR, -offset)
+            }
+            val from = startDay.timeInMillis
+            val until = from + 24L * 60L * 60L * 1000L
+            val minutes = sessions.filter { it.ended >= from && it.ended < until }.sumOf { it.seconds } / 60
+            (startDay.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault()) ?: "") to minutes
+        }
+        val maxMinutes = maxOf(1, daily.maxOfOrNull { it.second } ?: 0)
+        val chart = row().apply { gravity = Gravity.BOTTOM }
+        daily.forEach { (day, minutes) ->
+            val column = col().apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
+            val track = FrameLayout(this).apply { background = shape(FIELD) }
+            val barHeight = if (minutes == 0) 3 else maxOf(8, 68 * minutes / maxMinutes)
+            val bar = View(this).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(PURPLE_LIGHT, ACCENT)
+                ).apply { cornerRadius = dp(6).toFloat() }
+            }
+            track.addView(bar, FrameLayout.LayoutParams(-1, dp(barHeight), Gravity.BOTTOM))
+            column.addView(track, LinearLayout.LayoutParams(-1, dp(76)))
+            gap(column, 5)
+            column.addView(txt(day, 9f, MUTED).apply { gravity = Gravity.CENTER })
+            chart.addView(column, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                leftMargin = dp(3); rightMargin = dp(3)
+            })
+        }
+        weekCard.addView(chart)
+
+        val quick = card(page)
+        quick.addView(txt("QUICK LAUNCH", 10f, ACCENT, true)); gap(quick, 7)
+        quick.addView(btn("Open Spotify", false) { launchApp("com.spotify.music", "Spotify") })
 
         page.addView(txt(BuildConfig.RELEASE_LABEL, 10f, MUTED).apply {
             gravity = Gravity.END
@@ -856,11 +925,22 @@ class MainActivity : Activity() {
             recent.addView(txt(dtf.format(Date(s.ended)), 10f, MUTED)); gap(recent, 8)
         }
         val backup = card(page)
-        backup.addView(txt("DATA BACKUP", 10f, ACCENT, true)); gap(backup, 7)
-        backup.addView(txt("Export your tasks and focus history to a JSON file, or restore them later. Files stay under your control.", 12f, MUTED)); gap(backup, 9)
-        backup.addView(btn("Export backup", true) { launchBackupExport() })
-        gap(backup, 6)
-        backup.addView(btn("Restore from backup", false) { launchBackupImport() })
+        backup.addView(txt("BACKUP & RESTORE", 10f, ACCENT, true)); gap(backup, 7)
+        backup.addView(txt("Keep an offline copy of your tasks and focus history. Your backup stays in a location you choose.", 12f, MUTED)); gap(12)
+        val backupSummary = row()
+        metric(backupSummary, ts.size.toString(), "Tasks", PURPLE_LIGHT)
+        metric(backupSummary, ss.size.toString(), "Focus sessions", ACCENT)
+        backup.addView(backupSummary); gap(10)
+        val lastBackup = backupPrefs.getLong("last_export_at", 0L)
+        backup.addView(txt(
+            if (lastBackup > 0L) "Last exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
+            11f, MUTED
+        )); gap(10)
+        backup.addView(btn("Export backup  ↓", true) { launchBackupExport() })
+        gap(7)
+        backup.addView(btn("Restore from backup  ↑", false) { launchBackupImport() })
+        gap(6)
+        backup.addView(txt("Restoring replaces current tasks and focus history. StudyFocus validates the file before changing your data.", 10f, MUTED))
     }
     private fun settings() {
         val appCard = card(page)
