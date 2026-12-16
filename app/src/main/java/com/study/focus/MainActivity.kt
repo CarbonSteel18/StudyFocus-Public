@@ -953,6 +953,10 @@ class MainActivity : Activity() {
         val info = card(page)
         info.addView(txt("UPDATES", 10f, ACCENT, true)); gap(info, 7)
         info.addView(txt("Automatic checks happen when you open StudyFocus, at most once every 24 hours. Manual checks are always available here. No background polling is used.", 12f, MUTED))
+
+        val privacy = card(page)
+        privacy.addView(txt("DATA & PRIVACY", 10f, ACCENT, true)); gap(privacy, 7)
+        privacy.addView(txt("Your tasks and focus history are stored locally on this device. StudyFocus does not sync this information to an online account.", 12f, MUTED))
     }
 
     private var updateCheckInProgress = false
