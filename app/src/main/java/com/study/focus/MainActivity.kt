@@ -926,20 +926,20 @@ class MainActivity : Activity() {
         }
         val backup = card(page)
         backup.addView(txt("BACKUP & RESTORE", 10f, ACCENT, true)); gap(backup, 7)
-        backup.addView(txt("Keep an offline copy of your tasks and focus history. Your backup stays in a location you choose.", 12f, MUTED)); gap(12)
+        backup.addView(txt("Keep an offline copy of your tasks and focus history. Your backup stays in a location you choose.", 12f, MUTED)); gap(backup, 12)
         val backupSummary = row()
         metric(backupSummary, ts.size.toString(), "Tasks", PURPLE_LIGHT)
         metric(backupSummary, ss.size.toString(), "Focus sessions", ACCENT)
-        backup.addView(backupSummary); gap(10)
+        backup.addView(backupSummary); gap(backup, 10)
         val lastBackup = backupPrefs.getLong("last_export_at", 0L)
         backup.addView(txt(
             if (lastBackup > 0L) "Last exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
             11f, MUTED
-        )); gap(10)
+        )); gap(backup, 10)
         backup.addView(btn("Export backup  ↓", true) { launchBackupExport() })
-        gap(7)
+        gap(backup, 7)
         backup.addView(btn("Restore from backup  ↑", false) { launchBackupImport() })
-        gap(6)
+        gap(backup, 6)
         backup.addView(txt("Restoring replaces current tasks and focus history. StudyFocus validates the file before changing your data.", 10f, MUTED))
     }
     private fun settings() {
