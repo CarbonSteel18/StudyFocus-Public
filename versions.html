@@ -8,19 +8,19 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: #090d18;
-      --panel: #101827;
-      --panel-hover: #141f31;
-      --text: #f2f5fb;
-      --muted: #a1aec2;
-      --accent: #9ef0d0;
-      --border: #263348;
+      --bg: #101113;
+      --panel: #26222b;
+      --panel-hover: #302a35;
+      --text: #f4f0f8;
+      --muted: #aaa2b0;
+      --accent: #b99aff;
+      --border: #403746;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 36px 18px 56px;
-      background: radial-gradient(ellipse 780px 420px at 50% -180px, #9ef0d012, transparent 72%), var(--bg);
+      background: radial-gradient(ellipse 780px 420px at 50% -180px, #b99aff12, transparent 72%), var(--bg);
       color: var(--text);
       font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
@@ -65,9 +65,9 @@
     .version { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .tag {
       padding: 2px 9px;
-      border: 1px solid #9ef0d044;
+      border: 1px solid #b99aff44;
       border-radius: 999px;
-      color: #baf5df;
+      color: #d8c5ff;
       font-size: .75rem;
       font-weight: 600;
     }
@@ -95,7 +95,7 @@
     .tool-btn:hover { background:var(--panel-hover); border-color:var(--accent); }
     .empty { display:none; padding:18px; border:1px dashed var(--border); border-radius:12px; color:var(--muted); text-align:center; }
     .release { transition:border-color .2s, transform .2s; }
-    .release:hover { border-color:#527c70; }
+    .release:hover { border-color:#8260a8; }
     .release[hidden] { display:none; }
     @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
   </style>
