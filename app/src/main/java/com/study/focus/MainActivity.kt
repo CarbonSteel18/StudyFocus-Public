@@ -990,32 +990,6 @@ class MainActivity : Activity() {
         }
     }
     private fun settings() {
-        val appearance = card(page)
-        appearance.addView(txt("APPEARANCE", 10f, ACCENT, true)); gap(appearance, 7)
-        appearance.addView(txt("Choose the look that feels comfortable. Dark remains the default.", 12f, MUTED)); gap(appearance, 10)
-        appearance.addView(btn("Theme · " + themeMode, false) { showThemeDialog() })
-
-        val focusPreferences = card(page)
-        focusPreferences.addView(txt("FOCUS PREFERENCES", 10f, ACCENT, true)); gap(focusPreferences, 7)
-        focusPreferences.addView(txt("Choose the duration used when you start a fresh focus session. A running or paused session is not changed.", 12f, MUTED)); gap(focusPreferences, 10)
-        focusPreferences.addView(btn("Default focus duration · " + defaultFocusMinutes() + " min", false) {
-            showDefaultFocusDurationDialog()
-        })
-
-        val notifications = card(page)
-        notifications.addView(txt("NOTIFICATIONS", 10f, ACCENT, true)); gap(notifications, 7)
-        val completionAlertEnabled = settingsPrefs.getBoolean("focus_completion_alert", true)
-        notifications.addView(txt("Control the in-app message shown when a focus session finishes.", 12f, MUTED)); gap(notifications, 10)
-        notifications.addView(btn(
-            if (completionAlertEnabled) "Focus completion alert · ON" else "Focus completion alert · OFF",
-            false
-        ) {
-            settingsPrefs.edit().putBoolean("focus_completion_alert", !completionAlertEnabled).apply()
-            show()
-        })
-        gap(notifications, 7)
-        notifications.addView(txt("Android system notifications and scheduled task reminders are not enabled in this version.", 10f, MUTED))
-
         val data = card(page)
         val dataHeading = row().apply { gravity = Gravity.CENTER_VERTICAL }
         dataHeading.addView(txt("DATA & PRIVACY", 10f, ACCENT, true), LinearLayout.LayoutParams(0, -2, 1f))
@@ -1061,6 +1035,32 @@ class MainActivity : Activity() {
         gap(backup, 6)
         backup.addView(txt("Restoring replaces current tasks and focus history. StudyFocus validates the file before changing your data.", 10f, MUTED))
 
+        val notifications = card(page)
+        notifications.addView(txt("NOTIFICATIONS", 10f, ACCENT, true)); gap(notifications, 7)
+        val completionAlertEnabled = settingsPrefs.getBoolean("focus_completion_alert", true)
+        notifications.addView(txt("Control the in-app message shown when a focus session finishes.", 12f, MUTED)); gap(notifications, 10)
+        notifications.addView(btn(
+            if (completionAlertEnabled) "Focus completion alert · ON" else "Focus completion alert · OFF",
+            false
+        ) {
+            settingsPrefs.edit().putBoolean("focus_completion_alert", !completionAlertEnabled).apply()
+            show()
+        })
+        gap(notifications, 7)
+        notifications.addView(txt("Android system notifications and scheduled task reminders are not enabled in this version.", 10f, MUTED))
+
+        val focusPreferences = card(page)
+        focusPreferences.addView(txt("FOCUS PREFERENCES", 10f, ACCENT, true)); gap(focusPreferences, 7)
+        focusPreferences.addView(txt("Choose the duration used when you start a fresh focus session. A running or paused session is not changed.", 12f, MUTED)); gap(focusPreferences, 10)
+        focusPreferences.addView(btn("Default focus duration · " + defaultFocusMinutes() + " min", false) {
+            showDefaultFocusDurationDialog()
+        })
+
+        val appearance = card(page)
+        appearance.addView(txt("APPEARANCE", 10f, ACCENT, true)); gap(appearance, 7)
+        appearance.addView(txt("Choose the look that feels comfortable. Dark remains the default.", 12f, MUTED)); gap(appearance, 10)
+        appearance.addView(btn("Theme · " + themeMode, false) { showThemeDialog() })
+
         val about = card(page)
         about.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true)); gap(about, 8)
         about.addView(txt("StudyFocus", 18f, FG, true))
@@ -1076,6 +1076,7 @@ class MainActivity : Activity() {
         })
         gap(about, 9)
         about.addView(txt("Automatic update checks run when StudyFocus opens, at most once every 24 hours. Updates are never installed without your approval.", 11f, MUTED))
+    }
     }
 
     private fun defaultFocusMinutes(): Int =
