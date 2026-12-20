@@ -7,6 +7,10 @@ import android.net.Uri
 import android.app.DatePickerDialog
 import android.app.AlertDialog
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.SweepGradient
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -146,6 +150,7 @@ class MainActivity : Activity() {
     private val pendingSessions = mutableListOf<Session>()
     private lateinit var page: LinearLayout
     private var tab = "Home"
+    private var launchAnimationShown = false
     private var tasksSection = "Tasks"
     private var focusSection = "Timer"
     private var due = 0L
@@ -505,14 +510,97 @@ class MainActivity : Activity() {
             nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
         }
         root.addView(nav, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(4), dp(12), dp(10)) })
-        setContentView(root)
+        val host = FrameLayout(this).apply {
+            setBackgroundColor(BG)
+            addView(root, FrameLayout.LayoutParams(-1, -1))
+        }
+        var launchOverlay: View? = null
+        if (!launchAnimationShown) {
+            launchAnimationShown = true
+            launchOverlay = createLaunchOverlay()
+            host.addView(launchOverlay, FrameLayout.LayoutParams(-1, -1))
+        }
+        setContentView(host)
         when (tab) {
             "Home" -> home()
             "Tasks" -> if (tasksSection == "Stats") stats() else tasks()
             "Focus" -> focus()
             "Settings" -> settings()
         }
+        launchOverlay?.let { overlay ->
+            overlay.post { playLaunchAnimation(overlay) }
+        }
     }
+
+    private fun createLaunchOverlay(): View {
+        val overlay = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        val iconFrame = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(25).toFloat()
+                setColor(0xFF090A0B.toInt())
+            }
+            cameraDistance = dp(1200).toFloat()
+        }
+        val icon = ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "StudyFocus app icon"
+        }
+        iconFrame.addView(icon, FrameLayout.LayoutParams(-1, -1))
+        val gleam = object : View(this) {
+            private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = dp(2).toFloat()
+                shader = SweepGradient(
+                    dp(58).toFloat(), dp(58).toFloat(),
+                    intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0x00FFFFFF, 0x00FFFFFF),
+                    floatArrayOf(0f, 0.10f, 0.22f, 1f)
+                )
+            }
+            private val bounds = RectF(dp(2).toFloat(), dp(2).toFloat(), dp(114).toFloat(), dp(114).toFloat())
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                canvas.drawRoundRect(bounds, dp(25).toFloat(), dp(25).toFloat(), edgePaint)
+            }
+        }.apply { setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
+        iconFrame.addView(gleam, FrameLayout.LayoutParams(dp(116), dp(116)))
+        overlay.addView(iconFrame, FrameLayout.LayoutParams(dp(116), dp(116), Gravity.CENTER))
+        val streak = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFC6A7FF.toInt(), 0x00FFFFFF)
+            )
+            alpha = 0f
+            scaleX = 0.18f
+        }
+        overlay.addView(streak, FrameLayout.LayoutParams(dp(190), dp(3), Gravity.CENTER))
+        overlay.tag = listOf(iconFrame, gleam, streak)
+        return overlay
+    }
+
+    private fun playLaunchAnimation(overlay: View) {
+        val parts = overlay.tag as? List<*> ?: return
+        val iconFrame = parts.getOrNull(0) as? View ?: return
+        val gleam = parts.getOrNull(1) as? View ?: return
+        val streak = parts.getOrNull(2) as? View ?: return
+        iconFrame.animate()
+            .rotationY(88f)
+            .alpha(0f)
+            .setDuration(560L)
+            .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+            .start()
+        gleam.animate().rotation(360f).alpha(0f).setDuration(560L).start()
+        streak.animate().alpha(1f).scaleX(1f).setStartDelay(390L).setDuration(170L)
+            .withEndAction { streak.animate().alpha(0f).setDuration(180L).start() }
+            .start()
+        overlay.postDelayed({
+            overlay.animate().alpha(0f).setDuration(320L).withEndAction {
+                (overlay.parent as? android.view.ViewGroup)?.removeView(overlay)
+            }.start()
+        }, 650L)
+    }
+
     private fun sectionSwitch(first: String, second: String, selected: String, onSelect: (String) -> Unit): LinearLayout {
         val switch = row().apply { background = shape(CARD); setPadding(dp(4), dp(4), dp(4), dp(4)) }
         listOf(first, second).forEach { label ->
