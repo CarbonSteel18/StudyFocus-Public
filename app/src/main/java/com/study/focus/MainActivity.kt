@@ -2,6 +2,7 @@ package com.study.focus
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.app.DatePickerDialog
 import android.app.AlertDialog
@@ -40,14 +41,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private const val BG = 0xFF101113.toInt()          // Matte black with a subtle silver undertone
-private const val CARD = 0xFF27232D.toInt()        // Elevated charcoal-purple
-private const val FIELD = 0xFF34303B.toInt()
-private const val FG = 0xFFF1EFF4.toInt()
-private const val MUTED = 0xFFA6A2AD.toInt()       // Soft matte silver
-private const val ACCENT = 0xFFA78BFA.toInt()      // Violet
-private const val GREEN = 0xFF83D6B0.toInt()
-private const val PURPLE_LIGHT = 0xFFC4B5FD.toInt()
 private val SUBJECTS = listOf("General", "Physics", "Chemistry", "Mathematics", "Biology", "English")
 
 private data class Task(val id: Long, val title: String, val subject: String, val priority: Int, val due: Long, val done: Boolean)
@@ -123,6 +116,26 @@ private class Store(a: Activity) {
 }
 
 class MainActivity : Activity() {
+    private val settingsPrefs by lazy { getSharedPreferences("study_focus_settings", MODE_PRIVATE) }
+    private var themeMode = "Dark"
+    private val isLightTheme: Boolean
+        get() = when (themeMode) {
+            "Light" -> true
+            "System" -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            else -> false
+        }
+    private val BG: Int get() = if (isLightTheme) 0xFFF5F3F8.toInt() else 0xFF101113.toInt()
+    private val CARD: Int get() = if (isLightTheme) 0xFFFFFFFF.toInt() else 0xFF27232D.toInt()
+    private val FIELD: Int get() = if (isLightTheme) 0xFFEEEAF4.toInt() else 0xFF34303B.toInt()
+    private val FG: Int get() = if (isLightTheme) 0xFF211D29.toInt() else 0xFFF1EFF4.toInt()
+    private val MUTED: Int get() = if (isLightTheme) 0xFF716B79.toInt() else 0xFFA6A2AD.toInt()
+    private val ACCENT: Int get() = if (isLightTheme) 0xFF7654B7.toInt() else 0xFFA78BFA.toInt()
+    private val GREEN: Int get() = if (isLightTheme) 0xFF287A56.toInt() else 0xFF83D6B0.toInt()
+    private val PURPLE_LIGHT: Int get() = if (isLightTheme) 0xFF6546A5.toInt() else 0xFFC4B5FD.toInt()
+    private val BORDER: Int get() = if (isLightTheme) 0xFFD9D2E2.toInt() else 0xFF403A49.toInt()
+    private val LIGHT_SYSTEM_UI_FLAGS: Int
+        get() = if (isLightTheme) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+
     private lateinit var store: Store
     private lateinit var repository: StudyFocusRepository
     private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -164,11 +177,14 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        themeMode = settingsPrefs.getString("theme_mode", "Dark") ?: "Dark"
+        duration = settingsPrefs.getInt("default_focus_minutes", 25).coerceIn(15, 60)
+        left = duration * 60000L
         store = Store(this)
         taskCache = store.tasks()
         sessionCache = store.sessions()
         restoreTimerState()
-        window.statusBarColor = BG; window.navigationBarColor = BG
+        applyWindowTheme()
         flipHandler.post(flipTicker)
         initializeRoom()
         if (!running) checkForUpdates(manual = false)
@@ -383,6 +399,13 @@ class MainActivity : Activity() {
     }
 
     @Suppress("DEPRECATION")
+    private fun applyWindowTheme() {
+        window.statusBarColor = BG
+        window.navigationBarColor = BG
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE or LIGHT_SYSTEM_UI_FLAGS
+    }
+
+    @Suppress("DEPRECATION")
     private fun applyFlipImmersiveMode(enabled: Boolean) {
         flipFullscreen = enabled
         if (enabled) {
@@ -392,16 +415,17 @@ class MainActivity : Activity() {
                     or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                     or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+                    or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    or LIGHT_SYSTEM_UI_FLAGS)
         } else {
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE or LIGHT_SYSTEM_UI_FLAGS
         }
     }
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
     private fun shape(c: Int) = GradientDrawable().apply {
         setColor(c)
         cornerRadius = dp(15).toFloat()
-        if (c == CARD) setStroke(dp(1), 0xFF403A49.toInt())
+        if (c == CARD) setStroke(dp(1), BORDER)
     }
     private fun txt(s: String, size: Float = 14f, color: Int = FG, bold: Boolean = false) = TextView(this).apply {
         text = s; textSize = size; setTextColor(color); if (bold) typeface = Typeface.DEFAULT_BOLD
@@ -415,15 +439,20 @@ class MainActivity : Activity() {
     }
     private fun metalButton(primary: Boolean): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
-        if (primary) intArrayOf(0xFFB9A2FF.toInt(), 0xFF8664D8.toInt())
-        else intArrayOf(0xFF393540.toInt(), 0xFF29262F.toInt())
+        if (primary) {
+            if (isLightTheme) intArrayOf(0xFFB79DEB.toInt(), 0xFF9472D2.toInt())
+            else intArrayOf(0xFFB9A2FF.toInt(), 0xFF8664D8.toInt())
+        } else {
+            if (isLightTheme) intArrayOf(0xFFF7F4FA.toInt(), 0xFFE8E2EE.toInt())
+            else intArrayOf(0xFF393540.toInt(), 0xFF29262F.toInt())
+        }
     ).apply {
         cornerRadius = dp(15).toFloat()
-        setStroke(dp(1), if (primary) 0xFFC9B8FF.toInt() else 0xFF514B59.toInt())
+        setStroke(dp(1), if (primary) 0xFFC9B8FF.toInt() else BORDER)
     }
     private fun btn(s: String, primary: Boolean = false, f: () -> Unit) = Button(this).apply {
         text = s; isAllCaps = false; textSize = 13f
-        setTextColor(if (primary) 0xFF171A1C.toInt() else 0xFFF0F2F3.toInt())
+        setTextColor(if (primary) 0xFF211D29.toInt() else FG)
         background = metalButton(primary)
         stateListAnimator = null
         setOnClickListener { f() }
@@ -658,7 +687,9 @@ class MainActivity : Activity() {
         gap(box, 18)
         val presets = row()
         listOf(15, 25, 45, 60).forEach { n ->
-            presets.addView(btn(n.toString() + "m", duration == n) { if (!running) { duration = n; left = n * 60000L; show() } },
+            presets.addView(btn(n.toString() + "m", duration == n) {
+                if (!running) { duration = n; left = n * 60000L; persistTimerState(); show() }
+            },
                 LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
         }
         box.addView(presets); gap(box, 14)
@@ -710,7 +741,10 @@ class MainActivity : Activity() {
     }
 
     private fun start() {
-        if (left <= 0L) left = duration * 60000L
+        if (left <= 0L) {
+            duration = defaultFocusMinutes()
+            left = duration * 60000L
+        }
         running = true
         timerEndAtMillis = System.currentTimeMillis() + left
         persistTimerState()
@@ -725,7 +759,9 @@ class MainActivity : Activity() {
                 timerEndAtMillis = 0L
                 persistTimerState()
                 addSession(Session(subject, duration * 60, System.currentTimeMillis(), false))
-                Toast.makeText(this@MainActivity, "Focus session complete!", Toast.LENGTH_LONG).show()
+                if (settingsPrefs.getBoolean("focus_completion_alert", true)) {
+                    Toast.makeText(this@MainActivity, "Focus session complete!", Toast.LENGTH_LONG).show()
+                }
                 show()
             }
         }.start()
@@ -746,6 +782,7 @@ class MainActivity : Activity() {
         timer?.cancel()
         running = false
         timerEndAtMillis = 0L
+        if (left <= 0L) duration = defaultFocusMinutes()
         left = duration * 60000L
         persistTimerState()
         show()
@@ -802,7 +839,7 @@ class MainActivity : Activity() {
         }
         content.addView(flipDateView)
         gap(content, 28)
-        val hint = txt("Tap anywhere to reveal controls", 11f, 0xFF697177.toInt()).apply { gravity = Gravity.CENTER }
+        val hint = txt("Tap anywhere to reveal controls", 11f, MUTED).apply { gravity = Gravity.CENTER }
         content.addView(hint)
 
         val controls = LinearLayout(this).apply {
@@ -810,8 +847,9 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF202427.toInt(), 0xFF111315.toInt())
-            ).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), 0xFF3A4146.toInt()) }
+                if (isLightTheme) intArrayOf(0xFFF7F4FA.toInt(), 0xFFE8E2EE.toInt())
+                else intArrayOf(0xFF202427.toInt(), 0xFF111315.toInt())
+            ).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), BORDER) }
             setPadding(dp(14), dp(13), dp(14), dp(13))
             visibility = if (flipControlsVisible) View.VISIBLE else View.GONE
         }
@@ -852,16 +890,17 @@ class MainActivity : Activity() {
         val tile = FrameLayout(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF343A3E.toInt(), 0xFF202427.toInt())
-            ).apply { cornerRadius = dp(7).toFloat(); setStroke(dp(1), 0xFF4A5258.toInt()) }
+                if (isLightTheme) intArrayOf(0xFFFFFFFF.toInt(), 0xFFE8E4EC.toInt())
+                else intArrayOf(0xFF343A3E.toInt(), 0xFF202427.toInt())
+            ).apply { cornerRadius = dp(7).toFloat(); setStroke(dp(1), BORDER) }
             cameraDistance = dp(900).toFloat()
         }
-        val number = txt(value, 42f, 0xFFE4E7E9.toInt(), true).apply {
+        val number = txt(value, 42f, FG, true).apply {
             gravity = Gravity.CENTER
             includeFontPadding = false
         }
         tile.addView(number, FrameLayout.LayoutParams(-1, -1))
-        val seam = View(this).apply { setBackgroundColor(0xFF111416.toInt()) }
+        val seam = View(this).apply { setBackgroundColor(if (isLightTheme) 0xFFD8D2DE.toInt() else 0xFF111416.toInt()) }
         tile.addView(seam, FrameLayout.LayoutParams(-1, dp(1), Gravity.CENTER))
         tile.tag = number
         flipDigitViews.add(number)
@@ -915,7 +954,7 @@ class MainActivity : Activity() {
         val m = row()
         metric(m, (todaySessions.sumOf { it.seconds } / 60).toString() + "m", "Today", ACCENT)
         metric(m, (week.sumOf { it.seconds } / 60).toString() + "m", "This week", GREEN)
-        metric(m, ss.size.toString(), "Sessions", 0xFFFFC979.toInt())
+        metric(m, ss.size.toString(), "Sessions", if (isLightTheme) 0xFF946000.toInt() else 0xFFFFC979.toInt())
         overview.addView(m)
         val done = ts.count { it.done }; val percent = if (ts.isEmpty()) 0 else done * 100 / ts.size
         val progress = card(page)
@@ -965,41 +1004,135 @@ class MainActivity : Activity() {
         backup.addView(txt("Restoring replaces current tasks and focus history. StudyFocus validates the file before changing your data.", 10f, MUTED))
     }
     private fun settings() {
-        val appCard = card(page)
-        val appHeading = row().apply { gravity = Gravity.CENTER_VERTICAL }
-        appHeading.addView(txt("APP INFORMATION", 10f, ACCENT, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val appearance = card(page)
+        appearance.addView(txt("APPEARANCE", 10f, ACCENT, true)); gap(appearance, 7)
+        appearance.addView(txt("Choose the look that feels comfortable. Dark remains the default.", 12f, MUTED)); gap(appearance, 10)
+        appearance.addView(btn("Theme · " + themeMode, false) { showThemeDialog() })
+
+        val focusPreferences = card(page)
+        focusPreferences.addView(txt("FOCUS PREFERENCES", 10f, ACCENT, true)); gap(focusPreferences, 7)
+        focusPreferences.addView(txt("Choose the duration used when you start a fresh focus session. A running or paused session is not changed.", 12f, MUTED)); gap(focusPreferences, 10)
+        focusPreferences.addView(btn("Default focus duration · " + defaultFocusMinutes() + " min", false) {
+            showDefaultFocusDurationDialog()
+        })
+
+        val notifications = card(page)
+        notifications.addView(txt("NOTIFICATIONS", 10f, ACCENT, true)); gap(notifications, 7)
+        val completionAlertEnabled = settingsPrefs.getBoolean("focus_completion_alert", true)
+        notifications.addView(txt("Control the in-app message shown when a focus session finishes.", 12f, MUTED)); gap(notifications, 10)
+        notifications.addView(btn(
+            if (completionAlertEnabled) "Focus completion alert · ON" else "Focus completion alert · OFF",
+            false
+        ) {
+            settingsPrefs.edit().putBoolean("focus_completion_alert", !completionAlertEnabled).apply()
+            show()
+        })
+        gap(notifications, 7)
+        notifications.addView(txt("Android system notifications and scheduled task reminders are not enabled in this version.", 10f, MUTED))
+
+        val data = card(page)
+        val dataHeading = row().apply { gravity = Gravity.CENTER_VERTICAL }
+        dataHeading.addView(txt("DATA & PRIVACY", 10f, ACCENT, true), LinearLayout.LayoutParams(0, -2, 1f))
         val privacyInfo = TextView(this).apply {
             text = "i"
             textSize = 17f
-            setTextColor(Color.WHITE)
+            setTextColor(FG)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.TRANSPARENT)
-                setStroke(dp(2), Color.WHITE)
+                setStroke(dp(2), FG)
             }
             contentDescription = "Data and privacy information"
             isClickable = true
             isFocusable = true
-            setOnClickListener {
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Data & Privacy")
-                    .setMessage("Your tasks and focus history are stored locally on this device. StudyFocus does not sync this information to an online account.")
-                    .setPositiveButton("Got it", null)
-                    .show()
-            }
+            setOnClickListener { showPrivacyDialog() }
         }
-        appHeading.addView(privacyInfo, LinearLayout.LayoutParams(dp(36), dp(36)))
-        appCard.addView(appHeading); gap(appCard, 8)
-        appCard.addView(txt("StudyFocus", 17f, FG, true))
-        appCard.addView(txt("Installed version: " + BuildConfig.RELEASE_LABEL, 12f, MUTED)); gap(appCard, 10)
-        appCard.addView(txt("Check GitHub for the latest official release. Updates are never installed without your approval.", 12f, MUTED)); gap(appCard, 10)
-        appCard.addView(btn("Check for updates", true) { checkForUpdates(manual = true) })
+        dataHeading.addView(privacyInfo, LinearLayout.LayoutParams(dp(36), dp(36)))
+        data.addView(dataHeading); gap(data, 8)
+        data.addView(txt("Your study data stays on this device. You can export or restore an offline backup at any time.", 12f, MUTED)); gap(data, 12)
+        val dataSummary = row()
+        metric(dataSummary, taskCache.size.toString(), "Tasks", PURPLE_LIGHT)
+        metric(dataSummary, sessionCache.size.toString(), "Focus sessions", ACCENT)
+        data.addView(dataSummary); gap(data, 10)
+        val lastBackup = backupPrefs.getLong("last_export_at", 0L)
+        data.addView(txt(
+            if (lastBackup > 0L) "Last backup exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
+            11f, MUTED
+        )); gap(data, 10)
+        data.addView(btn("Open Backup & Restore  →", true) {
+            tab = "Tasks"
+            tasksSection = "Stats"
+            show()
+        })
 
-        val info = card(page)
-        info.addView(txt("UPDATES", 10f, ACCENT, true)); gap(info, 7)
-        info.addView(txt("Automatic checks happen when you open StudyFocus, at most once every 24 hours. Manual checks are always available here. No background polling is used.", 12f, MUTED))
+        val about = card(page)
+        about.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true)); gap(about, 8)
+        about.addView(txt("StudyFocus", 18f, FG, true))
+        about.addView(txt("Installed version · " + BuildConfig.RELEASE_LABEL, 12f, MUTED)); gap(about, 10)
+        about.addView(btn("Check for updates", true) { checkForUpdates(manual = true) })
+        gap(about, 7)
+        about.addView(btn("View version history  ↗", false) {
+            openExternalPage("https://carbonsteel18.github.io/StudyFocus-Public/versions.html", "version history")
+        })
+        gap(about, 7)
+        about.addView(btn("Report a bug / suggest a feature  ↗", false) {
+            openExternalPage("https://github.com/CarbonSteel18/StudyFocus-Public/issues", "GitHub issues")
+        })
+        gap(about, 9)
+        about.addView(txt("Automatic update checks run when StudyFocus opens, at most once every 24 hours. Updates are never installed without your approval.", 11f, MUTED))
+    }
+
+    private fun defaultFocusMinutes(): Int =
+        settingsPrefs.getInt("default_focus_minutes", 25).coerceIn(15, 60)
+
+    private fun showThemeDialog() {
+        val options = arrayOf("Dark", "Light", "System")
+        val selected = options.indexOf(themeMode).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Appearance")
+            .setSingleChoiceItems(options, selected) { dialog, which ->
+                val selectedTheme = options[which]
+                settingsPrefs.edit().putString("theme_mode", selectedTheme).apply()
+                themeMode = selectedTheme
+                dialog.dismiss()
+                recreate()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showDefaultFocusDurationDialog() {
+        val values = arrayOf(15, 25, 45, 60)
+        val labels = values.map { it.toString() + " minutes" }.toTypedArray()
+        val selected = values.indexOf(defaultFocusMinutes()).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Default focus duration")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                settingsPrefs.edit().putInt("default_focus_minutes", values[which]).apply()
+                dialog.dismiss()
+                Toast.makeText(this, "Saved. This applies to your next new focus session.", Toast.LENGTH_LONG).show()
+                show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showPrivacyDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("Data & Privacy")
+            .setMessage("Your tasks and focus history are stored locally on this device. StudyFocus does not sync this information to an online account. Offline backups are saved only to a location you choose.")
+            .setPositiveButton("Got it", null)
+            .show()
+    }
+
+    private fun openExternalPage(url: String, label: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Couldn't open " + label + ".", Toast.LENGTH_LONG).show()
+        }
     }
 
     private var updateCheckInProgress = false
