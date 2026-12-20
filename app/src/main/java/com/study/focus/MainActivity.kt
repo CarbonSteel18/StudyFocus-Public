@@ -820,14 +820,23 @@ class MainActivity : Activity() {
         val initial = currentFlipTime()
         val initialDigits = initial.first
         val chars = if (flipShowSeconds) initialDigits.toList() else initialDigits.take(4).toList()
+        val separatorCount = if (chars.size == 6) 2 else 1
+        val availableWidthDp = resources.configuration.screenWidthDp - 20
+        val cardWidthDp = minOf(
+            52,
+            ((availableWidthDp - separatorCount * 26 - chars.size * 4) / chars.size)
+        ).coerceAtLeast(40)
         chars.forEachIndexed { index, ch ->
             if (index == 2 || (flipShowSeconds && index == 4)) {
-                clockRow.addView(txt(":", 40f, MUTED, true).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(dp(1), 0, dp(1), dp(8))
-                })
+                clockRow.addView(
+                    txt(":", 40f, MUTED, true).apply {
+                        gravity = Gravity.CENTER
+                        setPadding(dp(1), 0, dp(1), dp(8))
+                    },
+                    LinearLayout.LayoutParams(dp(26), dp(84))
+                )
             }
-            clockRow.addView(flipDigit(ch.toString()), LinearLayout.LayoutParams(dp(47), dp(76)).apply {
+            clockRow.addView(flipDigit(ch.toString()), LinearLayout.LayoutParams(dp(cardWidthDp), dp(84)).apply {
                 setMargins(dp(2), 0, dp(2), 0)
             })
         }
@@ -895,10 +904,10 @@ class MainActivity : Activity() {
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 if (isLightTheme) intArrayOf(0xFFFFFFFF.toInt(), 0xFFE8E4EC.toInt())
                 else intArrayOf(0xFF343A3E.toInt(), 0xFF202427.toInt())
-            ).apply { cornerRadius = dp(7).toFloat(); setStroke(dp(1), BORDER) }
+            ).apply { cornerRadius = dp(8).toFloat(); setStroke(dp(1), BORDER) }
             cameraDistance = dp(900).toFloat()
         }
-        val number = txt(value, 42f, FG, true).apply {
+        val number = txt(value, 46f, FG, true).apply {
             gravity = Gravity.CENTER
             includeFontPadding = false
         }
