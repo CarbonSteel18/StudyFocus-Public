@@ -1077,7 +1077,6 @@ class MainActivity : Activity() {
         gap(about, 9)
         about.addView(txt("Automatic update checks run when StudyFocus opens, at most once every 24 hours. Updates are never installed without your approval.", 11f, MUTED))
     }
-    }
 
     private fun defaultFocusMinutes(): Int =
         settingsPrefs.getInt("default_focus_minutes", 25).coerceIn(15, 60)
