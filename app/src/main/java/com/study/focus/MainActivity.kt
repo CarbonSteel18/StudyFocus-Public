@@ -988,23 +988,6 @@ class MainActivity : Activity() {
             recent.addView(txt(s.subject + " · " + formatElapsed(s.seconds * 1000L) + if (s.assignment) " · Assignment" else "", 13f, FG, true))
             recent.addView(txt(dtf.format(Date(s.ended)), 10f, MUTED)); gap(recent, 8)
         }
-        val backup = card(page)
-        backup.addView(txt("BACKUP & RESTORE", 10f, ACCENT, true)); gap(backup, 7)
-        backup.addView(txt("Keep an offline copy of your tasks and focus history. Your backup stays in a location you choose.", 12f, MUTED)); gap(backup, 12)
-        val backupSummary = row()
-        metric(backupSummary, ts.size.toString(), "Tasks", PURPLE_LIGHT)
-        metric(backupSummary, ss.size.toString(), "Focus sessions", ACCENT)
-        backup.addView(backupSummary); gap(backup, 10)
-        val lastBackup = backupPrefs.getLong("last_export_at", 0L)
-        backup.addView(txt(
-            if (lastBackup > 0L) "Last exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
-            11f, MUTED
-        )); gap(backup, 10)
-        backup.addView(btn("Export backup  ↓", true) { launchBackupExport() })
-        gap(backup, 7)
-        backup.addView(btn("Restore from backup  ↑", false) { launchBackupImport() })
-        gap(backup, 6)
-        backup.addView(txt("Restoring replaces current tasks and focus history. StudyFocus validates the file before changing your data.", 10f, MUTED))
     }
     private fun settings() {
         val appearance = card(page)
@@ -1058,17 +1041,25 @@ class MainActivity : Activity() {
         val dataSummary = row()
         metric(dataSummary, taskCache.size.toString(), "Tasks", PURPLE_LIGHT)
         metric(dataSummary, sessionCache.size.toString(), "Focus sessions", ACCENT)
-        data.addView(dataSummary); gap(data, 10)
+        data.addView(dataSummary)
+
+        val backup = card(page)
+        backup.addView(txt("BACKUP & RESTORE", 10f, ACCENT, true)); gap(backup, 7)
+        backup.addView(txt("Keep an offline copy of your tasks and focus history. Your backup stays in a location you choose.", 12f, MUTED)); gap(backup, 12)
+        val backupSummary = row()
+        metric(backupSummary, taskCache.size.toString(), "Tasks", PURPLE_LIGHT)
+        metric(backupSummary, sessionCache.size.toString(), "Focus sessions", ACCENT)
+        backup.addView(backupSummary); gap(backup, 10)
         val lastBackup = backupPrefs.getLong("last_export_at", 0L)
-        data.addView(txt(
-            if (lastBackup > 0L) "Last backup exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
+        backup.addView(txt(
+            if (lastBackup > 0L) "Last exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
             11f, MUTED
-        )); gap(data, 10)
-        data.addView(btn("Open Backup & Restore  →", true) {
-            tab = "Tasks"
-            tasksSection = "Stats"
-            show()
-        })
+        )); gap(backup, 10)
+        backup.addView(btn("Export backup  ↓", true) { launchBackupExport() })
+        gap(backup, 7)
+        backup.addView(btn("Restore from backup  ↑", false) { launchBackupImport() })
+        gap(backup, 6)
+        backup.addView(txt("Restoring replaces current tasks and focus history. StudyFocus validates the file before changing your data.", 10f, MUTED))
 
         val about = card(page)
         about.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true)); gap(about, 8)
@@ -1172,7 +1163,7 @@ class MainActivity : Activity() {
         val downloadUrl = update.apkUrl ?: update.releaseUrl
         AlertDialog.Builder(this)
             .setTitle("StudyFocus update available")
-            .setMessage("${update.releaseName}\nVersion: v${update.version}\n\n$notes\n\nBefore installing, export a backup from Tasks → Stats → Backup & Restore as a precaution.")
+            .setMessage("${update.releaseName}\nVersion: v${update.version}\n\n$notes\n\nBefore installing, export a backup from Settings → Backup & Restore as a precaution.")
             .setNegativeButton("Later", null)
             .setPositiveButton(if (update.apkUrl != null) "Download update" else "View release") { _, _ ->
                 try {
