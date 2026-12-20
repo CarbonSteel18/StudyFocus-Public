@@ -98,6 +98,18 @@
     .release:hover { border-color:#8260a8; }
     .release[hidden] { display:none; }
     @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
+  
+    /* Match the main site's quieter, product-led visual system. */
+    :root{--bg:#0d0d0f;--panel:#17171b;--panel-hover:#1e1d23;--text:#f3f1f6;--muted:#aaa6b1;--accent:#c6a9ff;--border:#303036}
+    body{background:var(--bg)}
+    .release{border-radius:11px;background:#151519}
+    .release:hover{border-color:#665286}
+    details[open] summary{background:#1b1a20}
+    .tag{border-radius:5px;border-color:#b99aff35;color:#cbb5ff}
+    .note{background:#17171b}
+    .back-link,.tools input,.tool-btn{border-radius:8px}
+    .back-link:hover,.tool-btn:hover{border-color:#8065a5;transform:none}
+
   </style>
 </head>
 <body>

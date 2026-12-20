@@ -44,10 +44,69 @@ footer{border-top:1px solid #ffffff12;padding:32px 0 42px;color:#8190a5;font-siz
 .screen-preview .screen-flip i{font-style:normal;font-weight:800;color:#b99aff}
 @media(max-width:560px){.screen-preview{height:320px}}
 @media(max-width:560px){.screen-gallery{grid-template-columns:1fr!important;grid-template-areas:"home" "settings" "tasks" "focus"!important}.screen-gallery .screen-preview{height:340px}.screen-gallery>.screen-card{padding:14px}}
+
+/* Refined product-site pass: quieter surfaces, clearer hierarchy, real app identity. */
+:root{--bg:#0d0d0f;--panel:#17171b;--panel2:#1d1d22;--text:#f3f1f6;--muted:#aaa6b1;--line:#303036;--mint:#b99aff;--blue:#b99aff;--purple:#c5a3ff;--orange:#c5a3ff;--max:1120px}
+body{background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em}
+.grid-bg,.top-glow{display:none}
+nav{background:#0d0d0fee;backdrop-filter:blur(12px);border-bottom-color:#ffffff12}
+.brand-mark{object-fit:cover;display:block;background:none;box-shadow:none}
+.btn{border-radius:9px;box-shadow:none!important;transform:none!important}
+.btn:hover{border-color:#9b7bd2;background-color:#ffffff0a}
+.btn.primary{background:#b99aff;color:#17111f;border-color:#b99aff}
+.hero{padding:76px 0 70px}
+.hero-grid{gap:34px}
+.kicker{border-radius:6px;background:#b99aff0c;border-color:#b99aff30;color:#cbb5ff}
+.dot{box-shadow:none}
+h1{letter-spacing:-.065em;font-weight:750}
+h1 span{color:#c6a9ff}
+.lead{font-size:16px;line-height:1.75;max-width:490px}
+.meta{color:#85818c}
+.preview-stage{min-height:470px;perspective:none}
+.orb,.preview-stage:after,.floating{display:none!important}
+.phone{transform:none!important;animation:none!important;border-color:#48434f;background:#111114;border-radius:28px;box-shadow:0 22px 55px #0009,0 0 0 1px #ffffff08}
+.phone-inner{background:#101013;border-color:#302d35}
+.mock-card,.mock-bottom{background:#1b1a20;border-color:#34313a;box-shadow:none}
+.mock-primary{background:#b99aff;color:#1b1424}
+.mock-secondary{background:#242229;border-color:#3a3740;color:#eeeaf4}
+.trust{background:transparent;border-color:#ffffff16}
+.trust-row{color:#96919d;gap:42px}
+.trust-row b{color:#e4e0e9}
+section{padding:84px 0}
+.section-head{margin-bottom:34px}
+.section-head h2,.focus-copy h2{letter-spacing:-.055em}
+.features{gap:12px}
+.feature,.extra-card,.simple-card,.screen-card{background:#151519;border-color:#303036;border-radius:13px;box-shadow:none}
+.feature{min-height:190px;transition:border-color .18s ease,background .18s ease}
+.feature:hover{transform:none;border-color:#665286;background:#19181e}
+.feature-icon{border-radius:9px;background:#b99aff12!important;color:#c6a9ff!important}
+.focus-band{background:#111114;border-color:#28272d}
+.focus-visual{background:#151519;border-color:#303036;border-radius:14px;box-shadow:none}
+.bar{background:#b99aff;opacity:.78}
+.stat-box,.download-facts div{background:#1a191f;border-color:#34313b}
+.simple-card{padding:22px}
+.download{padding:70px 0}
+.download-card{padding:42px;border-radius:15px;border-color:#40364e;background:#17151c;box-shadow:none}
+.download-card:after{display:none}
+.download-card h2{letter-spacing:-.055em}
+.pill{border-radius:5px;background:#b99aff0c;border-color:#b99aff35;color:#cbb5ff}
+.screen-gallery{gap:16px}
+.screen-gallery>.screen-card{padding:14px}
+.screen-preview{background:#101013;border-color:#34313b;border-radius:9px}
+.screen-panel{background:#1b1a20;border-color:#34313b;border-radius:9px}
+.screen-preview .screen-tabs{background:#1d1b22;border-color:#34313b}
+.screen-preview .screen-tabs button[aria-selected="true"]{background:#b99aff;color:#1b1424}
+.screen-action{background:#b99aff;color:#1b1424;border-radius:7px}
+footer{border-top-color:#ffffff16}
+.reveal{transform:translateY(10px);transition:opacity .45s ease,transform .45s ease}
+@media(max-width:850px){.hero{padding-top:56px}.preview-stage{min-height:460px}}
+@media(max-width:560px){.hero{padding:44px 0 48px}.preview-stage{transform:none;margin:0;min-height:440px}.phone{width:250px}.download-card{padding:30px 23px}section{padding:66px 0}}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
+
 </style>
 </head>
 <body>
-<nav><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:100%"><a class="brand" href="#"><span class="brand-mark">S</span>StudyFocus</a><div class="navlinks" id="navlinks"><a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#whats-new">What's new</a><a href="#requirements">Requirements</a><a href="#download-center">Downloads</a><a href="#privacy">Privacy</a><a href="#roadmap">Roadmap</a></div><div class="navright"><a class="btn ghost" href="https://github.com/CarbonSteel18/StudyFocus-Public" target="_blank" rel="noreferrer">GitHub ↗</a><a class="btn primary" href="#download">Get the app ↗</a><button class="menu" id="menu" aria-label="Open navigation">☰</button></div></div></nav>
+<nav><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:100%"><a class="brand" href="#"><img class="brand-mark" src="app/src/main/res/drawable-nodpi/studyfocus_launcher.png" alt="" width="34" height="34">StudyFocus</a><div class="navlinks" id="navlinks"><a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#whats-new">What's new</a><a href="#requirements">Requirements</a><a href="#download-center">Downloads</a><a href="#privacy">Privacy</a><a href="#roadmap">Roadmap</a></div><div class="navright"><a class="btn ghost" href="https://github.com/CarbonSteel18/StudyFocus-Public" target="_blank" rel="noreferrer">GitHub ↗</a><a class="btn primary" href="#download">Get the app ↗</a><button class="menu" id="menu" aria-label="Open navigation">☰</button></div></div></nav>
 <main>
 <div class="hero"><div class="top-glow"></div><div class="grid-bg" style="position:absolute;inset:0;pointer-events:none"></div><div class="wrap hero-grid">
 <div class="hero-copy reveal"><div class="kicker"><span class="dot"></span> YOUR STUDY SPACE, SIMPLIFIED</div><h1>Make every<br>study session <span>count.</span></h1><p class="lead">A calmer way to plan your work, stay focused and see your progress. Meet the Android study companion built to keep the important things in one place.</p><div class="hero-actions"><a class="btn primary" href="#download">↓ &nbsp; Download for Android</a><a class="btn ghost" href="#features">Explore features <span>↗</span></a></div><div class="meta"><span><i></i> ANDROID 8.0+</span><span><i></i> OFFLINE-FRIENDLY</span><span><i></i> FREE TO USE</span></div></div>
@@ -86,7 +145,7 @@ footer{border-top:1px solid #ffffff12;padding:32px 0 42px;color:#8190a5;font-siz
 <section id="requirements"><div class="wrap"><div class="section-head reveal"><div class="eyebrow">BEFORE YOU INSTALL</div><h2>Compatibility &amp; requirements.</h2><p>What you need to run the public Android edition.</p></div><div class="extra-grid"><article class="extra-card reveal"><span class="pill">MINIMUM OS</span><h3>Android 8.0 or later</h3><p>Requires Android 8.0 (API 26) or newer.</p></article><article class="extra-card reveal"><span class="pill">PACKAGE</span><h3>Android APK</h3><p>Install the APK from the official StudyFocus GitHub Releases page.</p></article><article class="extra-card reveal"><span class="pill">CONNECTION</span><h3>Offline-friendly</h3><p>Tasks and focus history are stored locally. Internet access is used for GitHub update checks and downloads.</p></article></div><p class="release-meta">Device-specific compatibility beyond the Android minimum version is not stated here.</p></div></section>
 <section class="section-dark" id="download-center"><div class="wrap"><div class="section-head reveal"><div class="eyebrow">OFFICIAL DISTRIBUTION</div><h2>Download centre.</h2><p>Get the latest published APK, inspect its release details or browse older versions.</p></div><div class="download-card reveal"><div class="eyebrow">OFFICIAL GITHUB RELEASE</div><h2 id="centerVersion">Checking latest version…</h2><p id="centerNotes">Loading the latest release information.</p><div class="download-actions"><a class="btn primary" id="centerApk" href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest">↓ &nbsp; Download APK</a><a class="btn ghost" id="centerRelease" href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest">Release details ↗</a></div><div class="download-facts"><div><small>RELEASE DATE</small><b id="centerDate">—</b></div><div><small>APK FILE</small><b id="centerAsset">Looking for APK…</b></div><div><small>FILE SIZE</small><b id="centerSize">—</b></div></div></div><p class="release-meta">Only download APK files published in this repository. Review release notes and Android installation prompts before installing.</p></div></section>
 <section class="section-dark" id="roadmap"><div class="wrap"><div class="section-head reveal"><div class="eyebrow">WHERE THE PROJECT COULD GO</div><h2>Development roadmap.</h2><p>A transparent look at continued refinement. Ideas are not release promises or confirmed delivery dates.</p></div><div class="roadmap-grid"><article class="extra-card reveal"><span class="pill">PLANNED · v1.0.6</span><h3>Settings control centre</h3><p>Expand Settings with Dark, Light and System appearance modes, a default focus-session duration, an in-app completion-alert control, local data overview, and direct access to backup tools, version history and support.</p></article><article class="extra-card reveal"><span class="pill">PLANNED · v1.0.6</span><h3>Navigation polish</h3><p>Refine the visual balance of the four-tab navigation, including a larger, better-aligned Focus clock icon.</p></article><article class="extra-card reveal"><span class="pill">CURRENT FOUNDATION</span><h3>Core study workflow</h3><p>Home dashboard, task management, focus timer, Flip Clock, study statistics and Settings are part of the current app experience.</p></article><article class="extra-card reveal"><span class="pill">ONGOING MAINTENANCE</span><h3>Reliability &amp; polish</h3><p>Continue real-device testing, refine navigation and visuals, and improve release/update handling as needed.</p></article><article class="extra-card reveal"><span class="pill">IDEA · UNDER CONSIDERATION</span><h3>Richer study insights</h3><p>Explore clearer trends and summaries of locally recorded focus sessions and study activity.</p></article><article class="extra-card reveal"><span class="pill">IDEA · UNDER CONSIDERATION</span><h3>Backup experience improvements</h3><p>Consider making local backup, restore and data portability easier to understand and review.</p></article></div><p class="release-meta">Roadmap items may change based on testing and priorities. No dates are promised.</p></div></section></main>
-<footer><div class="wrap footer-row"><div><a class="brand" href="#" style="font-size:15px"><span class="brand-mark" style="width:27px;height:27px;border-radius:8px;font-size:13px">S</span>StudyFocus</a><div style="margin-top:9px">A little more focus, one session at a time.</div></div><div class="footer-links"><a href="versions.html">Version history</a><a href="#screenshots">App gallery</a><a href="#download-center">Download centre</a><a href="#roadmap">Roadmap</a><a href="https://github.com/CarbonSteel18/StudyFocus-Public">GitHub</a><a href="https://github.com/CarbonSteel18/StudyFocus-Public/issues">Support</a><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest">Downloads</a></div><div>© <span id="year"></span> StudyFocus · Public edition</div></div></footer>
+<footer><div class="wrap footer-row"><div><a class="brand" href="#" style="font-size:15px"><img class="brand-mark" src="app/src/main/res/drawable-nodpi/studyfocus_launcher.png" alt="" width="27" height="27" style="border-radius:8px">StudyFocus</a><div style="margin-top:9px">A little more focus, one session at a time.</div></div><div class="footer-links"><a href="versions.html">Version history</a><a href="#screenshots">App gallery</a><a href="#download-center">Download centre</a><a href="#roadmap">Roadmap</a><a href="https://github.com/CarbonSteel18/StudyFocus-Public">GitHub</a><a href="https://github.com/CarbonSteel18/StudyFocus-Public/issues">Support</a><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest">Downloads</a></div><div>© <span id="year"></span> StudyFocus · Public edition</div></div></footer>
 <script>
 document.getElementById('year').textContent=new Date().getFullYear();
 const menu=document.getElementById('menu'),links=document.getElementById('navlinks');menu.addEventListener('click',()=>links.classList.toggle('open'));links.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>links.classList.remove('open')));
