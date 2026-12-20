@@ -497,7 +497,10 @@ class MainActivity : Activity() {
                 isClickable = true; isFocusable = true; contentDescription = label
                 setOnClickListener { tab = name; show() }
             }
-            item.addView(txt(symbol, 19f, if (selected) PURPLE_LIGHT else MUTED, selected).apply { gravity = Gravity.CENTER })
+            item.addView(txt(symbol, if (name == "Focus") 24f else 19f, if (selected) PURPLE_LIGHT else MUTED, selected).apply {
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+            })
             item.addView(txt(label, 10f, if (selected) PURPLE_LIGHT else MUTED, selected).apply { gravity = Gravity.CENTER })
             nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
         }
