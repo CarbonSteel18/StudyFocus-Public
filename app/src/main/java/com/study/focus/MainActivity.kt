@@ -988,51 +988,8 @@ class MainActivity : Activity() {
             recent.addView(txt(s.subject + " · " + formatElapsed(s.seconds * 1000L) + if (s.assignment) " · Assignment" else "", 13f, FG, true))
             recent.addView(txt(dtf.format(Date(s.ended)), 10f, MUTED)); gap(recent, 8)
         }
-        val backup = card(page)
-        backup.addView(txt("BACKUP & RESTORE", 10f, ACCENT, true)); gap(backup, 7)
-        backup.addView(txt("Keep an offline copy of your tasks and focus history. Your backup stays in a location you choose.", 12f, MUTED)); gap(backup, 12)
-        val backupSummary = row()
-        metric(backupSummary, ts.size.toString(), "Tasks", PURPLE_LIGHT)
-        metric(backupSummary, ss.size.toString(), "Focus sessions", ACCENT)
-        backup.addView(backupSummary); gap(backup, 10)
-        val lastBackup = backupPrefs.getLong("last_export_at", 0L)
-        backup.addView(txt(
-            if (lastBackup > 0L) "Last exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
-            11f, MUTED
-        )); gap(backup, 10)
-        backup.addView(btn("Export backup  ↓", true) { launchBackupExport() })
-        gap(backup, 7)
-        backup.addView(btn("Restore from backup  ↑", false) { launchBackupImport() })
-        gap(backup, 6)
-        backup.addView(txt("Restoring replaces current tasks and focus history. StudyFocus validates the file before changing your data.", 10f, MUTED))
     }
     private fun settings() {
-        val appearance = card(page)
-        appearance.addView(txt("APPEARANCE", 10f, ACCENT, true)); gap(appearance, 7)
-        appearance.addView(txt("Choose the look that feels comfortable. Dark remains the default.", 12f, MUTED)); gap(appearance, 10)
-        appearance.addView(btn("Theme · " + themeMode, false) { showThemeDialog() })
-
-        val focusPreferences = card(page)
-        focusPreferences.addView(txt("FOCUS PREFERENCES", 10f, ACCENT, true)); gap(focusPreferences, 7)
-        focusPreferences.addView(txt("Choose the duration used when you start a fresh focus session. A running or paused session is not changed.", 12f, MUTED)); gap(focusPreferences, 10)
-        focusPreferences.addView(btn("Default focus duration · " + defaultFocusMinutes() + " min", false) {
-            showDefaultFocusDurationDialog()
-        })
-
-        val notifications = card(page)
-        notifications.addView(txt("NOTIFICATIONS", 10f, ACCENT, true)); gap(notifications, 7)
-        val completionAlertEnabled = settingsPrefs.getBoolean("focus_completion_alert", true)
-        notifications.addView(txt("Control the in-app message shown when a focus session finishes.", 12f, MUTED)); gap(notifications, 10)
-        notifications.addView(btn(
-            if (completionAlertEnabled) "Focus completion alert · ON" else "Focus completion alert · OFF",
-            false
-        ) {
-            settingsPrefs.edit().putBoolean("focus_completion_alert", !completionAlertEnabled).apply()
-            show()
-        })
-        gap(notifications, 7)
-        notifications.addView(txt("Android system notifications and scheduled task reminders are not enabled in this version.", 10f, MUTED))
-
         val data = card(page)
         val dataHeading = row().apply { gravity = Gravity.CENTER_VERTICAL }
         dataHeading.addView(txt("DATA & PRIVACY", 10f, ACCENT, true), LinearLayout.LayoutParams(0, -2, 1f))
@@ -1058,17 +1015,51 @@ class MainActivity : Activity() {
         val dataSummary = row()
         metric(dataSummary, taskCache.size.toString(), "Tasks", PURPLE_LIGHT)
         metric(dataSummary, sessionCache.size.toString(), "Focus sessions", ACCENT)
-        data.addView(dataSummary); gap(data, 10)
+        data.addView(dataSummary)
+
+        val backup = card(page)
+        backup.addView(txt("BACKUP & RESTORE", 10f, ACCENT, true)); gap(backup, 7)
+        backup.addView(txt("Keep an offline copy of your tasks and focus history. Your backup stays in a location you choose.", 12f, MUTED)); gap(backup, 12)
+        val backupSummary = row()
+        metric(backupSummary, taskCache.size.toString(), "Tasks", PURPLE_LIGHT)
+        metric(backupSummary, sessionCache.size.toString(), "Focus sessions", ACCENT)
+        backup.addView(backupSummary); gap(backup, 10)
         val lastBackup = backupPrefs.getLong("last_export_at", 0L)
-        data.addView(txt(
-            if (lastBackup > 0L) "Last backup exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
+        backup.addView(txt(
+            if (lastBackup > 0L) "Last exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
             11f, MUTED
-        )); gap(data, 10)
-        data.addView(btn("Open Backup & Restore  →", true) {
-            tab = "Tasks"
-            tasksSection = "Stats"
+        )); gap(backup, 10)
+        backup.addView(btn("Export backup  ↓", true) { launchBackupExport() })
+        gap(backup, 7)
+        backup.addView(btn("Restore from backup  ↑", false) { launchBackupImport() })
+        gap(backup, 6)
+        backup.addView(txt("Restoring replaces current tasks and focus history. StudyFocus validates the file before changing your data.", 10f, MUTED))
+
+        val notifications = card(page)
+        notifications.addView(txt("NOTIFICATIONS", 10f, ACCENT, true)); gap(notifications, 7)
+        val completionAlertEnabled = settingsPrefs.getBoolean("focus_completion_alert", true)
+        notifications.addView(txt("Control the in-app message shown when a focus session finishes.", 12f, MUTED)); gap(notifications, 10)
+        notifications.addView(btn(
+            if (completionAlertEnabled) "Focus completion alert · ON" else "Focus completion alert · OFF",
+            false
+        ) {
+            settingsPrefs.edit().putBoolean("focus_completion_alert", !completionAlertEnabled).apply()
             show()
         })
+        gap(notifications, 7)
+        notifications.addView(txt("Android system notifications and scheduled task reminders are not enabled in this version.", 10f, MUTED))
+
+        val focusPreferences = card(page)
+        focusPreferences.addView(txt("FOCUS PREFERENCES", 10f, ACCENT, true)); gap(focusPreferences, 7)
+        focusPreferences.addView(txt("Choose the duration used when you start a fresh focus session. A running or paused session is not changed.", 12f, MUTED)); gap(focusPreferences, 10)
+        focusPreferences.addView(btn("Default focus duration · " + defaultFocusMinutes() + " min", false) {
+            showDefaultFocusDurationDialog()
+        })
+
+        val appearance = card(page)
+        appearance.addView(txt("APPEARANCE", 10f, ACCENT, true)); gap(appearance, 7)
+        appearance.addView(txt("Choose the look that feels comfortable. Dark remains the default.", 12f, MUTED)); gap(appearance, 10)
+        appearance.addView(btn("Theme · " + themeMode, false) { showThemeDialog() })
 
         val about = card(page)
         about.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true)); gap(about, 8)
@@ -1172,7 +1163,7 @@ class MainActivity : Activity() {
         val downloadUrl = update.apkUrl ?: update.releaseUrl
         AlertDialog.Builder(this)
             .setTitle("StudyFocus update available")
-            .setMessage("${update.releaseName}\nVersion: v${update.version}\n\n$notes\n\nBefore installing, export a backup from Tasks → Stats → Backup & Restore as a precaution.")
+            .setMessage("${update.releaseName}\nVersion: v${update.version}\n\n$notes\n\nBefore installing, export a backup from Settings → Backup & Restore as a precaution.")
             .setNegativeButton("Later", null)
             .setPositiveButton(if (update.apkUrl != null) "Download update" else "View release") { _, _ ->
                 try {
