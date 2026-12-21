@@ -186,6 +186,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         themeMode = settingsPrefs.getString("theme_mode", "Dark") ?: "Dark"
+        flip24Hour = settingsPrefs.getBoolean("flip_clock_24_hour", true)
+        flipShowSeconds = settingsPrefs.getBoolean("flip_clock_show_seconds", true)
         duration = settingsPrefs.getInt("default_focus_minutes", 25).coerceIn(15, 60)
         left = duration * 60000L
         store = Store(this)
@@ -842,7 +844,12 @@ class MainActivity : Activity() {
         val sp = spin(SUBJECTS); sp.setSelection(SUBJECTS.indexOf(subject).coerceAtLeast(0)); sp.isEnabled = !running
         sp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(p: AdapterView<*>?) {}
-            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { subject = SUBJECTS[pos] }
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                if (subject != SUBJECTS[pos]) {
+                    subject = SUBJECTS[pos]
+                    persistTimerState()
+                }
+            }
         }
         box.addView(sp); gap(box, 14)
         val controls = row()
@@ -1018,10 +1025,14 @@ class MainActivity : Activity() {
         val formatRow = row()
         formatRow.addView(btn(if (flip24Hour) "24-hour  ✓" else "12-hour  ✓", true) {
             flip24Hour = !flip24Hour
+            settingsPrefs.edit().putBoolean("flip_clock_24_hour", flip24Hour).apply()
+            StudyFocusWidgetUpdater.updateAll(this@MainActivity)
             flipTimer()
         }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
         formatRow.addView(btn(if (flipShowSeconds) "Seconds  ON" else "Seconds  OFF", false) {
             flipShowSeconds = !flipShowSeconds
+            settingsPrefs.edit().putBoolean("flip_clock_show_seconds", flipShowSeconds).apply()
+            StudyFocusWidgetUpdater.updateAll(this@MainActivity)
             flipTimer()
         }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(5) })
         controls.addView(formatRow)
@@ -1339,6 +1350,7 @@ class MainActivity : Activity() {
                 val selectedTheme = options[which]
                 settingsPrefs.edit().putString("theme_mode", selectedTheme).apply()
                 themeMode = selectedTheme
+                StudyFocusWidgetUpdater.updateAll(this@MainActivity)
                 dialog.dismiss()
                 recreate()
             }
