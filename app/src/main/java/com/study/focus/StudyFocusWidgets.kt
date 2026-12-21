@@ -7,6 +7,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.net.Uri
 import android.os.SystemClock
 import java.util.concurrent.Executors
 import android.util.Log
@@ -66,6 +70,60 @@ object StudyFocusTimerStore {
             .putBoolean("running", running)
             .putLong("end_at_millis", if (running) endAtMillis else 0L)
             .apply()
+    }
+}
+
+private object StudyFocusWallpaperCache {
+    private const val MAX_WIDTH = 320
+    private const val MAX_HEIGHT = 240
+    @Volatile private var cachedUri: String? = null
+    @Volatile private var cachedBitmap: Bitmap? = null
+
+    @Synchronized
+    fun load(context: Context, uriString: String): Bitmap? {
+        if (cachedUri == uriString) return cachedBitmap
+        return try {
+            val uri = Uri.parse(uriString)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, bounds)
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+            var sample = 1
+            while (bounds.outWidth / sample > MAX_WIDTH * 2 ||
+                bounds.outHeight / sample > MAX_HEIGHT * 2
+            ) sample *= 2
+
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            val decoded = context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, options)
+            } ?: return null
+
+            val scale = minOf(
+                1f,
+                MAX_WIDTH.toFloat() / decoded.width,
+                MAX_HEIGHT.toFloat() / decoded.height
+            )
+            val result = if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    decoded,
+                    (decoded.width * scale).toInt().coerceAtLeast(1),
+                    (decoded.height * scale).toInt().coerceAtLeast(1),
+                    true
+                ).also { if (it !== decoded) decoded.recycle() }
+            } else decoded
+
+            cachedUri = uriString
+            cachedBitmap = result
+            result
+        } catch (error: Exception) {
+            Log.w("StudyFocusWidgets", "Custom wallpaper unavailable; using themed surface", error)
+            null
+        }
     }
 }
 
@@ -162,9 +220,7 @@ object StudyFocusWidgetUpdater {
                 listOf(R.id.study_widget_timer),
                 listOf(R.id.study_widget_timer_caption)
             )
-            // Diagnostic phase: deliberately omit all wallpaper bitmap transfer.
-            views.setViewVisibility(R.id.study_widget_wallpaper, View.GONE)
-            views.setViewVisibility(R.id.study_widget_wallpaper_scrim, View.GONE)
+            applyWidgetWallpaper(context, views)
             setOpenAppIntent(context, views)
             manager.updateAppWidget(id, views)
         } catch (error: Exception) {
@@ -215,10 +271,7 @@ object StudyFocusWidgetUpdater {
             R.id.study_widget_clock_minutes,
             R.id.study_widget_clock_seconds
         ).forEach { views.setInt(it, "setBackgroundResource", tile) }
-        // Diagnostic phase: deliberately omit all wallpaper bitmap transfer.
-        views.setViewVisibility(R.id.study_widget_wallpaper, View.GONE)
-        views.setViewVisibility(R.id.study_widget_wallpaper_scrim, View.GONE)
-        setOpenAppIntent(context, views)
+        applyWidgetWallpaper(context, views)
         manager.updateAppWidget(id, views)
         } catch (error: Exception) {
             Log.e(TAG, "Clock widget render failed for widgetId=$id", error)
@@ -253,6 +306,34 @@ object StudyFocusWidgetUpdater {
         val muted = if (dark) 0xFFA5A5A5.toInt() else 0xFF73736F.toInt()
         foregroundIds.forEach { id -> views.setInt(id, "setTextColor", foreground) }
         mutedIds.forEach { id -> views.setInt(id, "setTextColor", muted) }
+    }
+
+    private fun applyWidgetWallpaper(context: Context, views: RemoteViews) {
+        val settings = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
+        val uri = settings.getString("background_image_uri", null)
+        if (uri.isNullOrBlank()) {
+            views.setViewVisibility(R.id.study_widget_wallpaper, View.GONE)
+            views.setViewVisibility(R.id.study_widget_wallpaper_scrim, View.GONE)
+            return
+        }
+
+        val bitmap = StudyFocusWallpaperCache.load(context, uri)
+        if (bitmap == null) {
+            views.setViewVisibility(R.id.study_widget_wallpaper, View.GONE)
+            views.setViewVisibility(R.id.study_widget_wallpaper_scrim, View.GONE)
+            return
+        }
+
+        views.setImageViewBitmap(R.id.study_widget_wallpaper, bitmap)
+        views.setViewVisibility(R.id.study_widget_wallpaper, View.VISIBLE)
+        val dim = settings.getInt("background_dim", 42).coerceIn(0, 80)
+        val overlay = if (isDarkTheme(context)) Color.BLACK else Color.WHITE
+        val scrim = Color.argb(
+            (dim * 255 / 100).coerceIn(0, 204),
+            Color.red(overlay), Color.green(overlay), Color.blue(overlay)
+        )
+        views.setInt(R.id.study_widget_wallpaper_scrim, "setBackgroundColor", scrim)
+        views.setViewVisibility(R.id.study_widget_wallpaper_scrim, View.VISIBLE)
     }
 
     private fun setTimerActionIntent(context: Context, views: RemoteViews, action: String) {
