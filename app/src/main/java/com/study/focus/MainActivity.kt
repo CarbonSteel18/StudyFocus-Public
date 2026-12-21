@@ -129,7 +129,7 @@ class MainActivity : Activity() {
             else -> false
         }
     private val BG: Int get() = if (isLightTheme) 0xFFF4F3EF.toInt() else 0xFF121413.toInt()
-    private val CARD: Int get() = if (isLightTheme) 0xFFFFFFFF.toInt() else 0xFF202420.toInt()
+    private val CARD: Int get() = if (isLightTheme) 0xF2FFFFFF.toInt() else 0xF2202420.toInt()
     private val FIELD: Int get() = if (isLightTheme) 0xFFEDECE6.toInt() else 0xFF292E29.toInt()
     private val FG: Int get() = if (isLightTheme) 0xFF252923.toInt() else 0xFFF0F1EC.toInt()
     private val MUTED: Int get() = if (isLightTheme) 0xFF72766F.toInt() else 0xFFA6AAA2.toInt()
@@ -1034,8 +1034,8 @@ class MainActivity : Activity() {
         val tile = FrameLayout(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                if (isLightTheme) intArrayOf(0xDFFFFFFF.toInt(), 0xDDE8E4EC.toInt())
-                else intArrayOf(0xD9343A3E.toInt(), 0xD9202427.toInt())
+                if (isLightTheme) intArrayOf(0xE8FFFFFF.toInt(), 0xE6E9EAE3.toInt())
+                else intArrayOf(0xE8303630.toInt(), 0xE6252A25.toInt())
             ).apply { cornerRadius = dp(8).toFloat(); setStroke(dp(1), BORDER) }
             cameraDistance = dp(900).toFloat()
         }
