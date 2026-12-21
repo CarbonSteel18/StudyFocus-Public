@@ -162,7 +162,6 @@ class MainActivity : Activity() {
     private var left = 25L * 60000L
     private var running = false
     private var timerEndAtMillis = 0L
-    private val timerPrefs by lazy { getSharedPreferences("study_focus_timer", MODE_PRIVATE) }
     private val backupPrefs by lazy { getSharedPreferences("study_focus_backup", MODE_PRIVATE) }
     private var timer: CountDownTimer? = null
     private val flipDigitViews = mutableListOf<TextView>()
@@ -864,28 +863,25 @@ class MainActivity : Activity() {
         note.addView(txt("Silence notifications, choose one goal, and take a short break when the session ends. Completed sessions appear in your study stats.", 13f, MUTED))
     }
     private fun persistTimerState() {
-        timerPrefs.edit()
-            .putInt("duration_minutes", duration)
-            .putString("subject", subject)
-            .putLong("remaining_millis", left.coerceAtLeast(0L))
-            .putBoolean("running", running)
-            .putLong("end_at_millis", if (running) timerEndAtMillis else 0L)
-            .apply()
+        StudyFocusTimerStore.save(
+            this, duration, subject, left, running, timerEndAtMillis
+        )
         StudyFocusWidgetUpdater.updateAll(this)
     }
 
     private fun restoreTimerState() {
-        if (!timerPrefs.contains("duration_minutes")) return
-        duration = timerPrefs.getInt("duration_minutes", 25).coerceIn(1, 180)
-        subject = timerPrefs.getString("subject", "General") ?: "General"
-        left = timerPrefs.getLong("remaining_millis", duration * 60000L).coerceAtLeast(0L)
-        val wasRunning = timerPrefs.getBoolean("running", false)
-        timerEndAtMillis = timerPrefs.getLong("end_at_millis", 0L)
+        val state = StudyFocusTimerStore.read(this)
+        if (!state.hasState) return
+        duration = state.durationMinutes
+        subject = state.subject
+        left = state.remainingMillis
+        val wasRunning = state.running
+        timerEndAtMillis = state.endAtMillis
         if (wasRunning) {
             left = (timerEndAtMillis - System.currentTimeMillis()).coerceAtLeast(0L)
             if (left == 0L) {
                 running = false
-                timerPrefs.edit().putBoolean("running", false).putLong("remaining_millis", 0L).apply()
+                persistTimerState()
                 addSession(Session(subject, duration * 60, timerEndAtMillis, false))
             } else {
                 start()
