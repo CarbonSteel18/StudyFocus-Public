@@ -13,14 +13,14 @@
       --panel-hover: #302a35;
       --text: #f4f0f8;
       --muted: #aaa2b0;
-      --accent: #b99aff;
+      --accent: #c0c0c0;
       --border: #403746;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 36px 18px 56px;
-      background: radial-gradient(ellipse 780px 420px at 50% -180px, #b99aff12, transparent 72%), var(--bg);
+      background: radial-gradient(ellipse 780px 420px at 50% -180px, #c0c0c012, transparent 72%), var(--bg);
       color: var(--text);
       font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
@@ -65,7 +65,7 @@
     .version { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .tag {
       padding: 2px 9px;
-      border: 1px solid #b99aff44;
+      border: 1px solid #c0c0c044;
       border-radius: 999px;
       color: #d8c5ff;
       font-size: .75rem;
@@ -95,41 +95,41 @@
     .tool-btn:hover { background:var(--panel-hover); border-color:var(--accent); }
     .empty { display:none; padding:18px; border:1px dashed var(--border); border-radius:12px; color:var(--muted); text-align:center; }
     .release { transition:border-color .2s, transform .2s; }
-    .release:hover { border-color:#8260a8; }
+    .release:hover { border-color:#777777; }
     .release[hidden] { display:none; }
     @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
   
 
     /* Neutral, editorial release-history styling */
-    :root{color-scheme:dark;--bg:#141614;--panel:#20231f;--panel-hover:#292e27;--text:#eeeee8;--muted:#a7aaa0;--accent:#b5c0aa;--border:#363b34}
+    :root{color-scheme:dark;--bg:#141414;--panel:#202020;--panel-hover:#2a2a2a;--text:#eeeeee;--muted:#aaaaaa;--accent:#c0c0c0;--border:#393939}
     body{background:var(--bg)}
-    .eyebrow{color:#b5c0aa;letter-spacing:.06em}
-    .release{border-radius:9px;background:#20231f;box-shadow:none}
-    .release:hover{border-color:#65715f}
-    details[open] summary{background:#292e27}
-    summary::after{color:#b5c0aa}
-    .tag{border-radius:5px;border-color:#4a5545;color:#c4ceb9;background:#30392e}
-    .note{background:#20231f;border-left-color:#8f9d85}
-    a{color:#c0cbb5}
+    .eyebrow{color:#c0c0c0;letter-spacing:.06em}
+    .release{border-radius:9px;background:#202020;box-shadow:none}
+    .release:hover{border-color:#666666}
+    details[open] summary{background:#2a2a2a}
+    summary::after{color:#c0c0c0}
+    .tag{border-radius:5px;border-color:#4a4a4a;color:#cfcfcf;background:#303030}
+    .note{background:#202020;border-left-color:#888888}
+    a{color:#c0c0c0}
     .back-link,.tools input,.tool-btn{border-radius:8px;box-shadow:none}
-    .back-link:hover,.tool-btn:hover{border-color:#65715f;transform:none}
-    .tools input{background:#20231f}
-    .tool-btn{background:#20231f}
-    summary:focus-visible,.tools input:focus{outline-color:#9eae93}
-    .empty{border-color:#4a5545}
+    .back-link:hover,.tool-btn:hover{border-color:#666666;transform:none}
+    .tools input{background:#202020}
+    .tool-btn{background:#202020}
+    summary:focus-visible,.tools input:focus{outline-color:#bdbdbd}
+    .empty{border-color:#4a4a4a}
 
   
     /* Final restrained palette */
-    :root{--bg:#141614;--panel:#20231f;--panel-hover:#292e27;--text:#eeeee8;--muted:#a7aaa0;--accent:#b5c0aa;--border:#363b34}
+    :root{--bg:#141414;--panel:#202020;--panel-hover:#2a2a2a;--text:#eeeeee;--muted:#aaaaaa;--accent:#c0c0c0;--border:#393939}
     body{background:var(--bg);color:var(--text)}
-    .release{background:#20231f;border-radius:10px;box-shadow:none}
-    .release:hover{border-color:#65715f}
-    .tag{background:#30392e;border:1px solid #4a5545;color:#c4ceb9;border-radius:5px}
-    .note{background:#20231f;border-left-color:#8f9d85}
-    a,summary::after,.eyebrow{color:#b5c0aa}
+    .release{background:#202020;border-radius:10px;box-shadow:none}
+    .release:hover{border-color:#666666}
+    .tag{background:#303030;border:1px solid #4a4a4a;color:#cfcfcf;border-radius:5px}
+    .note{background:#202020;border-left-color:#888888}
+    a,summary::after,.eyebrow{color:#c0c0c0}
     .back-link,.tools input,.tool-btn{box-shadow:none;border-radius:8px}
-    .back-link:hover,.tool-btn:hover{border-color:#65715f;transform:none}
-    summary:focus-visible,.tools input:focus{outline-color:#9eae93}
+    .back-link:hover,.tool-btn:hover{border-color:#666666;transform:none}
+    summary:focus-visible,.tools input:focus{outline-color:#bdbdbd}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
   </style>
@@ -151,47 +151,86 @@
     <p class="intro" id="resultCount" aria-live="polite">Showing all documented releases.</p>
     <p class="empty" id="noResults">No matching versions. Try another search.</p>
 
-    <details class="release">
-      <summary><span class="version">Unreleased app updates <span class="tag">In main · not yet published</span></span><span class="brief">Background customisation and visual refinement</span></summary>
-      <div class="content">
-        <p>These changes are present in the repository's main branch but are not being presented as a published app release. They will appear in release notes only after a corresponding version is published.</p>
-        <ul>
-          <li>Added a device-local image picker under Settings → App Background, with adjustable dimming and a reset option.</li>
-          <li>Applied the selected background across app screens, including the fullscreen Flip Clock; its digit tiles remain translucent for a subtle wallpaper effect.</li>
-          <li>Refined the app palette with warm neutrals and muted sage, removing the prominent purple accents.</li>
-          <li>Added lightly translucent, softly bordered surfaces to the standard Home, Tasks, Stats and Settings cards. The Flip Clock tiles retain their separate styling.</li>
-        </ul>
-      </div>
-    </details>
-
     <details class="release" open>
-      <summary><span class="version">v1.0.6 <span class="tag">Planned · next phase</span></span><span class="brief">Settings control centre and navigation polish</span></summary>
+      <summary><span class="version">v1.0.6e <span class="tag">Latest published release</span></span><span class="brief">Remove green tint from frosted glass cards</span></summary>
       <div class="content">
-        <p>v1.0.6 begins the next major development phase for StudyFocus. The planned work focuses on making Settings a useful control centre while keeping the app's local-first design.</p>
+        <p>Updated the published Android build to remove the green tint from the frosted glass card surfaces.</p>
         <ul>
-          <li><strong>Appearance:</strong> Dark, Light and System theme choices, with the existing matte-black design retained as the default.</li>
-          <li><strong>Focus preferences:</strong> choose the default duration for new focus sessions.</li>
-          <li><strong>Notifications:</strong> control the in-app focus-completion alert. Android system notifications and scheduled task reminders are not part of this planned scope.</li>
-          <li><strong>Data &amp; Privacy:</strong> show local task/session totals and provide quick access to the existing Backup &amp; Restore tools.</li>
-          <li><strong>About:</strong> app version, update checks, version history and bug-report links.</li>
-          <li><strong>Navigation polish:</strong> enlarge and centre the Focus clock icon for better visual balance.</li>
-          <li>This is a planned development entry, not a published release. Features may be adjusted after implementation and testing.</li>
-          <li>Planned Android version name: <strong>1.0.6</strong>; planned version code: <strong>10006000</strong>.</li>
+          <li>Changed the frosted-card treatment to a neutral, translucent finish instead of a green-tinted one.</li>
+          <li>Kept the visual treatment subtle, with restrained borders.</li>
+          <li>Published as the v1.0.6e APK.</li>
         </ul>
+        <p><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/tag/v1.0.6e" target="_blank" rel="noopener">View v1.0.6e release</a></p>
       </div>
     </details>
 
     <details class="release">
-      <summary><span class="version">v1.0.5d <span class="tag">Latest published release</span></span><span class="brief">Simplified app header</span></summary>
+      <summary><span class="version">v1.0.6d <span class="tag">Published release</span></span><span class="brief">Subtle glass cards and app visual refresh</span></summary>
       <div class="content">
-        <p>Removed redundant branding from the app header, leaving the active section title as the clear page heading.</p>
+        <p>Refined the Android app's main surfaces and brought the public website closer to the current app design.</p>
         <ul>
-          <li>Removed the small StudyFocus label and adjacent icon from the header.</li>
-          <li>Removed the decorative green dot from the header.</li>
-          <li>Kept the four-tab navigation, page titles and existing app functionality unchanged.</li>
-          <li>Android version name: <strong>1.0.5d</strong>; version code: <strong>10005004</strong>.</li>
+          <li>Added lightly translucent, softly bordered cards to Home, Tasks, Stats and Settings.</li>
+          <li>Kept the Flip Clock tiles visually distinct from the standard app cards.</li>
+          <li>Removed the prominent purple accents and introduced a more restrained neutral charcoal-and-grey palette.</li>
+          <li>Updated the GitHub Pages home page and version-history presentation to reflect the app's current features and visual direction.</li>
+          <li>The frosted treatment uses subtle translucency and borders rather than a heavy blur.</li>
         </ul>
-        <p><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/tag/v1.0.5d" target="_blank" rel="noopener">View v1.0.5d release</a></p>
+        <p><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/tag/v1.0.6d" target="_blank" rel="noopener">View v1.0.6d release</a></p>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.6c <span class="tag">Published rebuild</span></span><span class="brief">Reissued build with the v1.0.6b change set</span></summary>
+      <div class="content">
+        <p>Published as a separate APK build. Its GitHub release notes list the same changes as v1.0.6b; no additional feature-specific pull request is listed for this version.</p>
+        <ul>
+          <li>Includes the custom device-local background image feature and its dimming/reset controls.</li>
+          <li>Carries forward the GitHub Pages visual refinements documented for v1.0.6b.</li>
+          <li>This entry deliberately does not claim a new feature beyond the published release notes.</li>
+        </ul>
+        <p><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/tag/v1.0.6c" target="_blank" rel="noopener">View v1.0.6c release</a></p>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.6b <span class="tag">Published release</span></span><span class="brief">Custom backgrounds and website visual refinement</span></summary>
+      <div class="content">
+        <p>Added device-level background customisation and refreshed the public-facing GitHub Pages design.</p>
+        <ul>
+          <li>Added a device-local image picker under Settings → App Background.</li>
+          <li>Added adjustable background dimming and a reset option.</li>
+          <li>Applied the selected image across the app, including the fullscreen Flip Clock; its digit tiles remain translucent so the wallpaper can show through.</li>
+          <li>Refined the GitHub Pages visual design with a quieter, more neutral presentation.</li>
+          <li>The selected background is stored locally on the device; it is not uploaded as part of this feature.</li>
+        </ul>
+        <p><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/tag/v1.0.6b" target="_blank" rel="noopener">View v1.0.6b release</a></p>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.6a <span class="tag">Published release</span></span><span class="brief">Dynamic StudyFocus launch animation</span></summary>
+      <div class="content">
+        <p>Introduced a dynamic launch animation for StudyFocus.</p>
+        <ul>
+          <li>Added a short animated app-launch presentation.</li>
+          <li>Kept the change focused on the app's opening experience.</li>
+        </ul>
+        <p><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/tag/v1.0.6a" target="_blank" rel="noopener">View v1.0.6a release</a></p>
+      </div>
+    </details>
+
+    <details class="release">
+      <summary><span class="version">v1.0.6</span><span class="brief">Settings control centre and navigation improvements</span></summary>
+      <div class="content">
+        <p>The v1.0.6 foundation brought together the Settings control centre and several usability improvements.</p>
+        <ul>
+          <li>Added Appearance settings and focus-session preferences, including the default session duration.</li>
+          <li>Added a control for the in-app focus-completion alert.</li>
+          <li>Expanded Data &amp; Privacy information and placed Backup &amp; Restore in Settings.</li>
+          <li>Added About information, update checking and access to version history and bug reporting.</li>
+          <li>Enlarged the Flip Clock digit cards for improved readability.</li>
+        </ul>
+        <p><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/tag/v1.0.6" target="_blank" rel="noopener">View v1.0.6 release</a></p>
       </div>
     </details>
 

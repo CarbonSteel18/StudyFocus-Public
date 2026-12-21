@@ -7,8 +7,8 @@ StudyFocus is a simple, dark-themed Android study companion that brings your tas
 ## Download StudyFocus
 
 <p align="center">
-  <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/download/v1.0.5/StudyFocus-v1.0.5.apk">
-    <strong>⬇️ Download StudyFocus v1.0.5 (Android APK)</strong>
+  <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/download/v1.0.6e/StudyFocus-v1.0.6e.apk">
+    <strong>⬇️ Download StudyFocus v1.0.6e (Android APK)</strong>
   </a>
   <br />
   <sub>Or <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest">view all releases</a>.</sub>
@@ -24,7 +24,11 @@ Download the APK only from this repository's official GitHub Releases page.
 | **Subject-wise tracking** | Keep study tasks and focus sessions organised by subject. |
 | **Tasks and deadlines** | Add tasks, set priorities and optional due dates, then mark work complete. |
 | **Study statistics** | Review completed focus time and your session history to see your effort over time. |
-| **Fullscreen flip clock** | Keep a clear clock view visible while you study. |
+| **Fullscreen flip clock** | Keep a clear clock view visible while you study, with enlarged digit tiles and a translucent treatment when a custom background is selected. |
+| **Custom app background** | Choose an image stored on your device, adjust its dimming and reset it at any time. The image stays on your device. |
+| **Appearance and focus settings** | Configure the app's appearance and preferred focus-session duration, and control the in-app completion alert. |
+| **Subtle card styling** | Home, Tasks, Stats and Settings use lightly translucent cards with restrained borders; v1.0.6e removes the green tint from frosted surfaces. |
+| **Animated launch screen** | A short dynamic launch animation gives the app a more distinctive opening.
 | **Backup and restore** | Export an offline JSON backup and restore it after reviewing and confirming the import. |
 | **Local data storage** | Tasks and focus-session history are stored locally on your device using the Room database. |
 | **Home-screen version label** | See the installed app version discreetly at the bottom of the Home screen. |
@@ -69,7 +73,7 @@ Please do not include passwords, private information or sensitive personal data 
 
 ## Privacy at a glance
 
-The public edition stores tasks and focus-session history locally on your device. It supports offline JSON backup export and restore; it does not require a cloud account to use these features.
+The public edition stores tasks, focus-session history and your selected background image locally on your device. It supports offline JSON backup export and restore; it does not require a cloud account to use these features.
 
 ## About this project
 

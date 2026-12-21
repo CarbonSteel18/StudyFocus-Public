@@ -92,6 +92,14 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Robolectric fetches the Android SDK instrumented jar at test runtime.
+        // Use the canonical Maven Central hostname to avoid repo1 endpoint failures in CI.
+        unitTests.all {
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://repo.maven.apache.org/maven2"
+            )
+        }
     }
 }
 
