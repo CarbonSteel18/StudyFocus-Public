@@ -85,14 +85,16 @@ object StudyFocusWidgetUpdater {
         val is24Hour = prefs.getBoolean("flip_clock_24_hour", true)
         val showSeconds = prefs.getBoolean("flip_clock_show_seconds", true)
 
-        views.setCharSequence(R.id.study_widget_clock_hours, "setFormat12Hour", "hh")
-        views.setCharSequence(R.id.study_widget_clock_hours, "setFormat24Hour", "HH")
+        val hourPattern = if (is24Hour) "HH" else "hh"
+        val periodPattern = if (is24Hour) "" else "a"
+        views.setCharSequence(R.id.study_widget_clock_hours, "setFormat12Hour", hourPattern)
+        views.setCharSequence(R.id.study_widget_clock_hours, "setFormat24Hour", hourPattern)
         views.setCharSequence(R.id.study_widget_clock_minutes, "setFormat12Hour", "mm")
         views.setCharSequence(R.id.study_widget_clock_minutes, "setFormat24Hour", "mm")
         views.setCharSequence(R.id.study_widget_clock_seconds, "setFormat12Hour", "ss")
         views.setCharSequence(R.id.study_widget_clock_seconds, "setFormat24Hour", "ss")
-        views.setCharSequence(R.id.study_widget_clock_period, "setFormat12Hour", "a")
-        views.setCharSequence(R.id.study_widget_clock_period, "setFormat24Hour", "")
+        views.setCharSequence(R.id.study_widget_clock_period, "setFormat12Hour", periodPattern)
+        views.setCharSequence(R.id.study_widget_clock_period, "setFormat24Hour", periodPattern)
         views.setCharSequence(R.id.study_widget_clock_date, "setFormat12Hour", "EEEE, dd MMMM yyyy")
         views.setCharSequence(R.id.study_widget_clock_date, "setFormat24Hour", "EEEE, dd MMMM yyyy")
         views.setViewVisibility(
