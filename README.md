@@ -83,6 +83,17 @@ The public edition stores tasks, focus-session history and your selected backgro
 - **Build system:** Gradle
 - **Minimum Android version:** Android 8.0 (API 26)
 
+## Building and testing
+
+Install JDK 17 and the Android SDK, then use the Gradle wrapper from the repository root:
+
+```sh
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+```
+
+The wrapper downloads the repository-pinned Gradle version automatically.
+
 ---
 
 **StudyFocus — a little more focus, one session at a time.**
