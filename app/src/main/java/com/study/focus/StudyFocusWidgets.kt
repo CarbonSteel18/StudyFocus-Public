@@ -151,8 +151,8 @@ object StudyFocusWidgetUpdater {
         )
         val foreground = if (dark) 0xFFF0F1ED.toInt() else 0xFF252824.toInt()
         val muted = if (dark) 0xFFA5A5A5.toInt() else 0xFF73736F.toInt()
-        foregroundIds.forEach { id -> views.setTextColor(id, foreground) }
-        mutedIds.forEach { id -> views.setTextColor(id, muted) }
+        foregroundIds.forEach { id -> views.setInt(id, "setTextColor", foreground) }
+        mutedIds.forEach { id -> views.setInt(id, "setTextColor", muted) }
     }
 
     private fun setOpenAppIntent(context: Context, views: RemoteViews) {
