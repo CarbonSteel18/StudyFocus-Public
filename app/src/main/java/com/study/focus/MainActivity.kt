@@ -128,15 +128,15 @@ class MainActivity : Activity() {
             "System" -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             else -> false
         }
-    private val BG: Int get() = if (isLightTheme) 0xFFF4F3EF.toInt() else 0xFF121413.toInt()
-    private val CARD: Int get() = if (isLightTheme) 0xFFFFFFFF.toInt() else 0xFF202420.toInt()
-    private val FIELD: Int get() = if (isLightTheme) 0xFFEDECE6.toInt() else 0xFF292E29.toInt()
+    private val BG: Int get() = if (isLightTheme) 0xFFF4F3EF.toInt() else 0xFF121212.toInt()
+    private val CARD: Int get() = if (isLightTheme) 0xFFFFFFFF.toInt() else 0xFF222222.toInt()
+    private val FIELD: Int get() = if (isLightTheme) 0xFFEDEBE6.toInt() else 0xFF2B2B2B.toInt()
     private val FG: Int get() = if (isLightTheme) 0xFF252824.toInt() else 0xFFF0F1ED.toInt()
-    private val MUTED: Int get() = if (isLightTheme) 0xFF73766F.toInt() else 0xFFA5AAA2.toInt()
+    private val MUTED: Int get() = if (isLightTheme) 0xFF73736F.toInt() else 0xFFA5A5A5.toInt()
     private val ACCENT: Int get() = if (isLightTheme) 0xFF657B68.toInt() else 0xFFA9B79F.toInt()
     private val GREEN: Int get() = if (isLightTheme) 0xFF287A56.toInt() else 0xFF83D6B0.toInt()
     private val PURPLE_LIGHT: Int get() = if (isLightTheme) 0xFF657B68.toInt() else 0xFFA9B79F.toInt()
-    private val BORDER: Int get() = if (isLightTheme) 0xFFDCDDD5.toInt() else 0xFF3A403A.toInt()
+    private val BORDER: Int get() = if (isLightTheme) 0xFFDEDDD7.toInt() else 0xFF3A3A3A.toInt()
     private val LIGHT_SYSTEM_UI_FLAGS: Int
         get() = if (isLightTheme) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
 
@@ -479,7 +479,7 @@ class MainActivity : Activity() {
     private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private fun gap(p: LinearLayout, n: Int = 9) { p.addView(View(this), LinearLayout.LayoutParams(1, dp(n))) }
     private fun card(p: LinearLayout): LinearLayout {
-        val glass = if (isLightTheme) 0xE8FFFFFF.toInt() else 0xE8202420.toInt()
+        val glass = if (isLightTheme) 0xE8FFFFFF.toInt() else 0xE8222222.toInt()
         val v = col().apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
