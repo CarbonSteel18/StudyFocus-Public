@@ -202,7 +202,47 @@ class MainActivity : Activity() {
         when (requestCode) {
             9101 -> exportBackupTo(uri)
             9102 -> importBackupFrom(uri)
+            9103 -> {
+                try {
+                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (_: Exception) {
+                    // Some document providers do not expose persistable permissions.
+                }
+                settingsPrefs.edit().putString("background_image_uri", uri.toString()).apply()
+                Toast.makeText(this, "Background image saved.", Toast.LENGTH_SHORT).show()
+                show()
+            }
         }
+    }
+
+    private fun launchBackgroundPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(intent, 9103)
+    }
+
+    private fun addWallpaperLayer(container: FrameLayout) {
+        val savedUri = settingsPrefs.getString("background_image_uri", null) ?: return
+        val image = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "Custom StudyFocus background"
+            try {
+                setImageURI(Uri.parse(savedUri))
+            } catch (_: Exception) {
+                setImageDrawable(null)
+            }
+        }
+        container.addView(image, FrameLayout.LayoutParams(-1, -1))
+        val dim = settingsPrefs.getInt("background_dim", 42).coerceIn(0, 80)
+        val scrimColor = if (isLightTheme) Color.WHITE else Color.BLACK
+        val scrim = View(this).apply {
+            setBackgroundColor(Color.argb((dim * 255 / 100).coerceIn(0, 204), Color.red(scrimColor), Color.green(scrimColor), Color.blue(scrimColor)))
+            isClickable = false
+        }
+        container.addView(scrim, FrameLayout.LayoutParams(-1, -1))
     }
 
     private fun launchBackupExport() {
@@ -478,7 +518,7 @@ class MainActivity : Activity() {
             return
         }
         applyFlipImmersiveMode(false)
-        val root = col().apply { setBackgroundColor(BG) }
+        val root = col().apply { setBackgroundColor(Color.TRANSPARENT) }
         val head = row().apply { setPadding(dp(20), dp(18), dp(20), dp(12)) }
         head.addView(txt(tab, 25f, FG, true), LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(head)
@@ -512,6 +552,7 @@ class MainActivity : Activity() {
         root.addView(nav, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(4), dp(12), dp(10)) })
         val host = FrameLayout(this).apply {
             setBackgroundColor(BG)
+            addWallpaperLayer(this)
             addView(root, FrameLayout.LayoutParams(-1, -1))
         }
         var launchOverlay: View? = null
@@ -889,7 +930,10 @@ class MainActivity : Activity() {
     }
 
     private fun flipTimer() {
-        val root = FrameLayout(this).apply { setBackgroundColor(BG) }
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(BG)
+            addWallpaperLayer(this)
+        }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -990,8 +1034,8 @@ class MainActivity : Activity() {
         val tile = FrameLayout(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                if (isLightTheme) intArrayOf(0xFFFFFFFF.toInt(), 0xFFE8E4EC.toInt())
-                else intArrayOf(0xFF343A3E.toInt(), 0xFF202427.toInt())
+                if (isLightTheme) intArrayOf(0xDFFFFFFF.toInt(), 0xDDE8E4EC.toInt())
+                else intArrayOf(0xD9343A3E.toInt(), 0xD9202427.toInt())
             ).apply { cornerRadius = dp(8).toFloat(); setStroke(dp(1), BORDER) }
             cameraDistance = dp(900).toFloat()
         }
@@ -1157,6 +1201,37 @@ class MainActivity : Activity() {
         appearance.addView(txt("APPEARANCE", 10f, ACCENT, true)); gap(appearance, 7)
         appearance.addView(txt("Choose the look that feels comfortable. Dark remains the default.", 12f, MUTED)); gap(appearance, 10)
         appearance.addView(btn("Theme · " + themeMode, false) { showThemeDialog() })
+
+        val backgroundCard = card(page)
+        backgroundCard.addView(txt("APP BACKGROUND", 10f, ACCENT, true)); gap(backgroundCard, 7)
+        backgroundCard.addView(txt("Choose one image to appear behind every StudyFocus screen. It is stored as a local device setting.", 12f, MUTED)); gap(backgroundCard, 10)
+        backgroundCard.addView(btn("Choose background image", true) { launchBackgroundPicker() })
+        if (settingsPrefs.getString("background_image_uri", null) != null) {
+            gap(backgroundCard, 7)
+            backgroundCard.addView(btn("Remove background image", false) {
+                settingsPrefs.edit().remove("background_image_uri").apply()
+                show()
+                Toast.makeText(this, "Default background restored.", Toast.LENGTH_SHORT).show()
+            })
+            gap(backgroundCard, 10)
+            val dimLabel = txt("Background dimming · " + settingsPrefs.getInt("background_dim", 42) + "%", 11f, MUTED)
+            backgroundCard.addView(dimLabel)
+            val dimControl = SeekBar(this).apply {
+                max = 80
+                progress = settingsPrefs.getInt("background_dim", 42).coerceIn(0, 80)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        dimLabel.text = "Background dimming · $progress%"
+                    }
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                        settingsPrefs.edit().putInt("background_dim", progress).apply()
+                        show()
+                    }
+                })
+            }
+            backgroundCard.addView(dimControl, LinearLayout.LayoutParams(-1, dp(42)))
+        }
 
         val about = card(page)
         about.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true)); gap(about, 8)
