@@ -1,29 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/study_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center_vertical"
-    android:padding="16dp"
     android:background="@drawable/study_widget_surface_dark">
-    <TextView
-        android:id="@+id/study_widget_timer_caption"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="READY · GENERAL"
-        android:textColor="#A5A5A5"
-        android:textSize="10sp"
-        android:letterSpacing="0.08"
-        android:fontFamily="sans" />
-    <Chronometer
-        android:id="@+id/study_widget_timer"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="25:00"
-        android:textColor="#F0F1ED"
-        android:textSize="32sp"
-        android:textStyle="bold"
-        android:fontFamily="sans" />
-</LinearLayout>
+
+    <ImageView
+        android:id="@+id/study_widget_wallpaper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/study_widget_wallpaper_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/study_widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/study_widget_timer_caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="READY · GENERAL"
+            android:textColor="#A5A5A5"
+            android:textSize="10sp"
+            android:letterSpacing="0.08"
+            android:fontFamily="sans" />
+
+        <Chronometer
+            android:id="@+id/study_widget_timer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="25:00"
+            android:textColor="#F0F1ED"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:fontFamily="sans" />
+
+        <TextView
+            android:id="@+id/study_widget_timer_action"
+            android:layout_width="112dp"
+            android:layout_height="38dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/study_widget_flip_tile_dark"
+            android:gravity="center"
+            android:text="START"
+            android:textColor="#F0F1ED"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.08" />
+    </LinearLayout>
+</FrameLayout>
