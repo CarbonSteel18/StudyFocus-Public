@@ -479,7 +479,16 @@ class MainActivity : Activity() {
     private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private fun gap(p: LinearLayout, n: Int = 9) { p.addView(View(this), LinearLayout.LayoutParams(1, dp(n))) }
     private fun card(p: LinearLayout): LinearLayout {
-        val glass = if (isLightTheme) 0xE8FFFFFF.toInt() else 0xE8202420.toInt()\n        val v = col().apply {\n            background = GradientDrawable().apply {\n                shape = GradientDrawable.RECTANGLE\n                cornerRadius = dp(17).toFloat()\n                setColor(glass)\n                setStroke(dp(1), BORDER)\n            }\n            setPadding(dp(15), dp(15), dp(15), dp(15))\n        }
+        val glass = if (isLightTheme) 0xE8FFFFFF.toInt() else 0xE8202420.toInt()
+        val v = col().apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(17).toFloat()
+                setColor(glass)
+                setStroke(dp(1), BORDER)
+            }
+            setPadding(dp(15), dp(15), dp(15), dp(15))
+        }
         p.addView(v, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(11) }); return v
     }
     private fun metalButton(primary: Boolean): GradientDrawable = GradientDrawable(
