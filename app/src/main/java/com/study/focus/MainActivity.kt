@@ -479,7 +479,7 @@ class MainActivity : Activity() {
     private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private fun gap(p: LinearLayout, n: Int = 9) { p.addView(View(this), LinearLayout.LayoutParams(1, dp(n))) }
     private fun card(p: LinearLayout): LinearLayout {
-        val glass = if (isLightTheme) 0xE8FFFFFF.toInt() else 0xE8222222.toInt()
+        val glass = if (isLightTheme) 0xE8FFFFFF.toInt() else 0x32FFFFFF.toInt()
         val v = col().apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
