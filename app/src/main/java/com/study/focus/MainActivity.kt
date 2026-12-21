@@ -881,7 +881,7 @@ class MainActivity : Activity() {
             left = (timerEndAtMillis - System.currentTimeMillis()).coerceAtLeast(0L)
             if (left == 0L) {
                 running = false
-                timerPrefs.edit().putBoolean("running", false).putLong("remaining_millis", 0L).apply()
+                persistTimerState()
                 addSession(Session(subject, duration * 60, timerEndAtMillis, false))
             } else {
                 start()
