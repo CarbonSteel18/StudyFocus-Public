@@ -7,12 +7,24 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Rect
+import android.net.Uri
 import android.os.SystemClock
+import android.view.View
 import android.widget.RemoteViews
 
 object StudyFocusWidgetUpdater {
     private const val TIMER_PREFS = "study_focus_timer"
     private const val SETTINGS_PREFS = "study_focus_settings"
+    private const val WALLPAPER_WIDTH = 600
+    private const val WALLPAPER_HEIGHT = 360
+
+    const val ACTION_TICK = "com.study.focus.WIDGET_TICK"
+    const val ACTION_TIMER_PAUSE = "com.study.focus.WIDGET_TIMER_PAUSE"
+    const val ACTION_TIMER_RESUME = "com.study.focus.WIDGET_TIMER_RESUME"
 
     fun updateAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
@@ -70,11 +82,21 @@ object StudyFocusWidgetUpdater {
                 else -> "READY · $subject"
             }
         )
+        views.setTextViewText(
+            R.id.study_widget_timer_action,
+            when {
+                running -> "PAUSE"
+                remaining < duration && remaining > 0L -> "RESUME"
+                else -> "START"
+            }
+        )
+        setTimerActionIntent(context, views, if (running) ACTION_TIMER_PAUSE else ACTION_TIMER_RESUME)
         applyWidgetTheme(
             context, views,
             listOf(R.id.study_widget_timer),
             listOf(R.id.study_widget_timer_caption)
         )
+        applyWallpaper(context, views)
         setOpenAppIntent(context, views)
         manager.updateAppWidget(id, views)
     }
@@ -99,11 +121,11 @@ object StudyFocusWidgetUpdater {
         views.setCharSequence(R.id.study_widget_clock_date, "setFormat24Hour", "EEEE, dd MMMM yyyy")
         views.setViewVisibility(
             R.id.study_widget_clock_seconds_group,
-            if (showSeconds) android.view.View.VISIBLE else android.view.View.GONE
+            if (showSeconds) View.VISIBLE else View.GONE
         )
         views.setViewVisibility(
             R.id.study_widget_clock_period,
-            if (is24Hour) android.view.View.GONE else android.view.View.VISIBLE
+            if (is24Hour) View.GONE else View.VISIBLE
         )
         applyWidgetTheme(
             context, views,
@@ -121,8 +143,68 @@ object StudyFocusWidgetUpdater {
             R.id.study_widget_clock_minutes,
             R.id.study_widget_clock_seconds
         ).forEach { views.setInt(it, "setBackgroundResource", tile) }
+        applyWallpaper(context, views)
         setOpenAppIntent(context, views)
         manager.updateAppWidget(id, views)
+    }
+
+    private fun applyWallpaper(context: Context, views: RemoteViews) {
+        val settings = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
+        val savedUri = settings.getString("background_image_uri", null)
+        val bitmap = savedUri?.let { decodeWidgetWallpaper(context, Uri.parse(it)) }
+        if (bitmap == null) {
+            views.setViewVisibility(R.id.study_widget_wallpaper, View.GONE)
+            views.setViewVisibility(R.id.study_widget_wallpaper_scrim, View.GONE)
+            return
+        }
+
+        views.setImageViewBitmap(R.id.study_widget_wallpaper, bitmap)
+        views.setViewVisibility(R.id.study_widget_wallpaper, View.VISIBLE)
+        val dim = settings.getInt("background_dim", 42).coerceIn(0, 80)
+        val dark = isDarkTheme(context)
+        val scrimBase = if (dark) Color.BLACK else Color.WHITE
+        val alpha = (dim * 255 / 100).coerceIn(0, 204)
+        views.setInt(
+            R.id.study_widget_wallpaper_scrim,
+            "setBackgroundColor",
+            Color.argb(alpha, Color.red(scrimBase), Color.green(scrimBase), Color.blue(scrimBase))
+        )
+        views.setViewVisibility(R.id.study_widget_wallpaper_scrim, View.VISIBLE)
+    }
+
+    private fun decodeWidgetWallpaper(context: Context, uri: Uri): Bitmap? {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+            val sample = minOf(
+                bounds.outWidth / WALLPAPER_WIDTH,
+                bounds.outHeight / WALLPAPER_HEIGHT
+            ).coerceAtLeast(1)
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            val decoded = context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, options)
+            } ?: return null
+
+            val scale = maxOf(
+                WALLPAPER_WIDTH.toFloat() / decoded.width,
+                WALLPAPER_HEIGHT.toFloat() / decoded.height
+            )
+            val scaledWidth = (decoded.width * scale).toInt().coerceAtLeast(WALLPAPER_WIDTH)
+            val scaledHeight = (decoded.height * scale).toInt().coerceAtLeast(WALLPAPER_HEIGHT)
+            val scaled = Bitmap.createScaledBitmap(decoded, scaledWidth, scaledHeight, true)
+            if (scaled !== decoded) decoded.recycle()
+            val left = ((scaled.width - WALLPAPER_WIDTH) / 2).coerceAtLeast(0)
+            val top = ((scaled.height - WALLPAPER_HEIGHT) / 2).coerceAtLeast(0)
+            val cropped = Bitmap.createBitmap(
+                scaled, left, top, WALLPAPER_WIDTH, WALLPAPER_HEIGHT, null, false
+            )
+            if (cropped !== scaled) scaled.recycle()
+            cropped
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun isDarkTheme(context: Context): Boolean {
@@ -155,6 +237,19 @@ object StudyFocusWidgetUpdater {
         mutedIds.forEach { id -> views.setInt(id, "setTextColor", muted) }
     }
 
+    private fun setTimerActionIntent(context: Context, views: RemoteViews, action: String) {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            this.action = action
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val requestCode = if (action == ACTION_TIMER_PAUSE) 8410 else 8411
+        val pending = PendingIntent.getActivity(
+            context, requestCode, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        views.setOnClickPendingIntent(R.id.study_widget_timer_action, pending)
+    }
+
     private fun setOpenAppIntent(context: Context, views: RemoteViews) {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -165,8 +260,6 @@ object StudyFocusWidgetUpdater {
         )
         views.setOnClickPendingIntent(R.id.study_widget_root, pending)
     }
-
-    const val ACTION_TICK = "com.study.focus.WIDGET_TICK"
 }
 
 class StudyFocusTimerWidgetProvider : AppWidgetProvider() {
