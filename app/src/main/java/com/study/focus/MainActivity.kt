@@ -133,9 +133,9 @@ class MainActivity : Activity() {
     private val FIELD: Int get() = if (isLightTheme) 0xFFEDEBE6.toInt() else 0xFF2B2B2B.toInt()
     private val FG: Int get() = if (isLightTheme) 0xFF252824.toInt() else 0xFFF0F1ED.toInt()
     private val MUTED: Int get() = if (isLightTheme) 0xFF73736F.toInt() else 0xFFA5A5A5.toInt()
-    private val ACCENT: Int get() = if (isLightTheme) 0xFF657B68.toInt() else 0xFFA9B79F.toInt()
-    private val GREEN: Int get() = if (isLightTheme) 0xFF287A56.toInt() else 0xFF83D6B0.toInt()
-    private val PURPLE_LIGHT: Int get() = if (isLightTheme) 0xFF657B68.toInt() else 0xFFA9B79F.toInt()
+    private val ACCENT: Int get() = if (isLightTheme) 0xFF747A80.toInt() else 0xFFB0B5BA.toInt()
+    private val GREEN: Int get() = if (isLightTheme) 0xFF737A80.toInt() else 0xFFB0B5BA.toInt()
+    private val PURPLE_LIGHT: Int get() = if (isLightTheme) 0xFF747A80.toInt() else 0xFFB0B5BA.toInt()
     private val BORDER: Int get() = if (isLightTheme) 0xFFDEDDD7.toInt() else 0xFF3A3A3A.toInt()
     private val LIGHT_SYSTEM_UI_FLAGS: Int
         get() = if (isLightTheme) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
@@ -494,15 +494,15 @@ class MainActivity : Activity() {
     private fun metalButton(primary: Boolean): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
         if (primary) {
-            if (isLightTheme) intArrayOf(0xFFB8C5B1.toInt(), 0xFF9EAF98.toInt())
-            else intArrayOf(0xFF9EAF98.toInt(), 0xFF7F927A.toInt())
+            if (isLightTheme) intArrayOf(0xFFD0D2D4.toInt(), 0xFFB8BCC0.toInt())
+            else intArrayOf(0xFFB8BCC0.toInt(), 0xFF969CA2.toInt())
         } else {
             if (isLightTheme) intArrayOf(0xFFF7F4FA.toInt(), 0xFFE8E2EE.toInt())
             else intArrayOf(0xFF393540.toInt(), 0xFF29262F.toInt())
         }
     ).apply {
         cornerRadius = dp(15).toFloat()
-        setStroke(dp(1), if (primary) 0xFF879A80.toInt() else BORDER)
+        setStroke(dp(1), if (primary) 0xFF858B91.toInt() else BORDER)
     }
     private fun btn(s: String, primary: Boolean = false, f: () -> Unit) = Button(this).apply {
         text = s; isAllCaps = false; textSize = 13f
@@ -619,7 +619,7 @@ class MainActivity : Activity() {
         val streak = View(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFA9B79F.toInt(), 0x00FFFFFF)
+                intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFB0B5BA.toInt(), 0x00FFFFFF)
             )
             alpha = 0f
             scaleX = 0.18f
