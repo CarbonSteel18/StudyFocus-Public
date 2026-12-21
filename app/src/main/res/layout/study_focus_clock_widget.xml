@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/study_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="12dp"
+    android:background="@drawable/study_widget_surface_dark">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="STUDYFOCUS · FLIP CLOCK"
+        android:textColor="#A5A5A5"
+        android:textSize="9sp"
+        android:letterSpacing="0.14"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <TextClock
+            android:id="@+id/study_widget_clock_hours"
+            android:layout_width="58dp"
+            android:layout_height="62dp"
+            android:gravity="center"
+            android:background="@drawable/study_widget_flip_tile_dark"
+            android:textColor="#F0F1ED"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:fontFamily="sans"
+            android:format12Hour="hh"
+            android:format24Hour="HH" />
+
+        <TextView
+            android:layout_width="12dp"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text=":"
+            android:textColor="#A5A5A5"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextClock
+            android:id="@+id/study_widget_clock_minutes"
+            android:layout_width="58dp"
+            android:layout_height="62dp"
+            android:gravity="center"
+            android:background="@drawable/study_widget_flip_tile_dark"
+            android:textColor="#F0F1ED"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:fontFamily="sans"
+            android:format12Hour="mm"
+            android:format24Hour="mm" />
+
+        <LinearLayout
+            android:id="@+id/study_widget_clock_seconds_group"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="12dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text=":"
+                android:textColor="#A5A5A5"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextClock
+                android:id="@+id/study_widget_clock_seconds"
+                android:layout_width="58dp"
+                android:layout_height="62dp"
+                android:gravity="center"
+                android:background="@drawable/study_widget_flip_tile_dark"
+                android:textColor="#F0F1ED"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:fontFamily="sans"
+                android:format12Hour="ss"
+                android:format24Hour="ss" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextClock
+        android:id="@+id/study_widget_clock_period"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:format12Hour="a"
+        android:format24Hour=""
+        android:textColor="#B0B5BA"
+        android:textSize="10sp"
+        android:textStyle="bold" />
+
+    <TextClock
+        android:id="@+id/study_widget_clock_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:format12Hour="EEEE, dd MMMM yyyy"
+        android:format24Hour="EEEE, dd MMMM yyyy"
+        android:textColor="#A5A5A5"
+        android:textSize="10sp" />
+</LinearLayout>

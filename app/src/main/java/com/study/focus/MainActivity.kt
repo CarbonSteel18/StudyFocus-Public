@@ -1,6 +1,9 @@
 package com.study.focus
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -183,12 +186,15 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         themeMode = settingsPrefs.getString("theme_mode", "Dark") ?: "Dark"
+        flip24Hour = settingsPrefs.getBoolean("flip_clock_24_hour", true)
+        flipShowSeconds = settingsPrefs.getBoolean("flip_clock_show_seconds", true)
         duration = settingsPrefs.getInt("default_focus_minutes", 25).coerceIn(15, 60)
         left = duration * 60000L
         store = Store(this)
         taskCache = store.tasks()
         sessionCache = store.sessions()
         restoreTimerState()
+        StudyFocusWidgetUpdater.updateAll(this)
         applyWindowTheme()
         flipHandler.post(flipTicker)
         initializeRoom()
@@ -838,7 +844,12 @@ class MainActivity : Activity() {
         val sp = spin(SUBJECTS); sp.setSelection(SUBJECTS.indexOf(subject).coerceAtLeast(0)); sp.isEnabled = !running
         sp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(p: AdapterView<*>?) {}
-            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { subject = SUBJECTS[pos] }
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                if (subject != SUBJECTS[pos]) {
+                    subject = SUBJECTS[pos]
+                    persistTimerState()
+                }
+            }
         }
         box.addView(sp); gap(box, 14)
         val controls = row()
@@ -858,6 +869,7 @@ class MainActivity : Activity() {
             .putBoolean("running", running)
             .putLong("end_at_millis", if (running) timerEndAtMillis else 0L)
             .apply()
+        StudyFocusWidgetUpdater.updateAll(this)
     }
 
     private fun restoreTimerState() {
@@ -889,6 +901,7 @@ class MainActivity : Activity() {
         running = true
         timerEndAtMillis = System.currentTimeMillis() + left
         persistTimerState()
+        LiveStatusService.startTimer(this, subject, timerEndAtMillis)
         timer = object : CountDownTimer(left, 1000L) {
             override fun onTick(ms: Long) {
                 left = ms
@@ -899,6 +912,7 @@ class MainActivity : Activity() {
                 running = false
                 timerEndAtMillis = 0L
                 persistTimerState()
+                LiveStatusService.refreshAfterTimer(this@MainActivity)
                 addSession(Session(subject, duration * 60, System.currentTimeMillis(), false))
                 if (settingsPrefs.getBoolean("focus_completion_alert", true)) {
                     Toast.makeText(this@MainActivity, "Focus session complete!", Toast.LENGTH_LONG).show()
@@ -916,6 +930,7 @@ class MainActivity : Activity() {
         running = false
         timerEndAtMillis = 0L
         persistTimerState()
+        LiveStatusService.refreshAfterTimer(this)
         show()
     }
 
@@ -926,6 +941,7 @@ class MainActivity : Activity() {
         if (left <= 0L) duration = defaultFocusMinutes()
         left = duration * 60000L
         persistTimerState()
+        LiveStatusService.refreshAfterTimer(this)
         show()
     }
     private fun time(ms: Long) = String.format(Locale.getDefault(), "%02d:%02d", ms / 60000L, (ms / 1000L) % 60L)
@@ -1009,10 +1025,14 @@ class MainActivity : Activity() {
         val formatRow = row()
         formatRow.addView(btn(if (flip24Hour) "24-hour  ✓" else "12-hour  ✓", true) {
             flip24Hour = !flip24Hour
+            settingsPrefs.edit().putBoolean("flip_clock_24_hour", flip24Hour).apply()
+            StudyFocusWidgetUpdater.updateAll(this@MainActivity)
             flipTimer()
         }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
         formatRow.addView(btn(if (flipShowSeconds) "Seconds  ON" else "Seconds  OFF", false) {
             flipShowSeconds = !flipShowSeconds
+            settingsPrefs.edit().putBoolean("flip_clock_show_seconds", flipShowSeconds).apply()
+            StudyFocusWidgetUpdater.updateAll(this@MainActivity)
             flipTimer()
         }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(5) })
         controls.addView(formatRow)
@@ -1186,9 +1206,9 @@ class MainActivity : Activity() {
         backup.addView(txt("Restoring replaces current tasks and focus history. StudyFocus validates the file before changing your data.", 10f, MUTED))
 
         val notifications = card(page)
-        notifications.addView(txt("NOTIFICATIONS", 10f, ACCENT, true)); gap(notifications, 7)
+        notifications.addView(txt("NOTIFICATIONS & LIVE STATUS", 10f, ACCENT, true)); gap(notifications, 7)
         val completionAlertEnabled = settingsPrefs.getBoolean("focus_completion_alert", true)
-        notifications.addView(txt("Control the in-app message shown when a focus session finishes.", 12f, MUTED)); gap(notifications, 10)
+        notifications.addView(txt("Control the in-app message shown when a focus session finishes.", 12f, MUTED)); gap(notifications, 9)
         notifications.addView(btn(
             if (completionAlertEnabled) "Focus completion alert · ON" else "Focus completion alert · OFF",
             false
@@ -1196,8 +1216,22 @@ class MainActivity : Activity() {
             settingsPrefs.edit().putBoolean("focus_completion_alert", !completionAlertEnabled).apply()
             show()
         })
+        gap(notifications, 9)
+        val liveTimerEnabled = settingsPrefs.getBoolean("live_timer_notification", false)
+        notifications.addView(btn(
+            if (liveTimerEnabled) "Live study-session status · ON" else "Live study-session status · OFF",
+            false
+        ) { toggleNotificationFeature("timer") })
         gap(notifications, 7)
-        notifications.addView(txt("Android system notifications and scheduled task reminders are not enabled in this version.", 10f, MUTED))
+        val liveClockEnabled = settingsPrefs.getBoolean("live_clock_notification", false)
+        notifications.addView(btn(
+            if (liveClockEnabled) "Persistent Flip Clock status · ON" else "Persistent Flip Clock status · OFF",
+            false
+        ) { toggleNotificationFeature("clock") })
+        gap(notifications, 8)
+        notifications.addView(txt("Live status appears as an ongoing notification while enabled. Android controls its visibility in the status bar and notification shade.", 10f, MUTED))
+        notifications.addView(txt("HOME-SCREEN WIDGETS", 10f, ACCENT, true).apply { setPadding(0, dp(13), 0, dp(5)) })
+        notifications.addView(txt("Add the StudyFocus Timer or Flip Clock widget from your launcher's widget picker. Long-press an empty area of your home screen, choose Widgets, then select StudyFocus.", 11f, MUTED))
 
         val focusPreferences = card(page)
         focusPreferences.addView(txt("FOCUS PREFERENCES", 10f, ACCENT, true)); gap(focusPreferences, 7)
@@ -1259,6 +1293,51 @@ class MainActivity : Activity() {
         about.addView(txt("Automatic update checks run when StudyFocus opens, at most once every 24 hours. Updates are never installed without your approval.", 11f, MUTED))
     }
 
+    private fun toggleNotificationFeature(feature: String) {
+        val key = if (feature == "timer") "live_timer_notification" else "live_clock_notification"
+        val enabled = settingsPrefs.getBoolean(key, false)
+        if (!enabled && Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            settingsPrefs.edit().putString("pending_notification_setting", feature).apply()
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 9301)
+            return
+        }
+        settingsPrefs.edit().putBoolean(key, !enabled).apply()
+        if (running) {
+            if (settingsPrefs.getBoolean("live_timer_notification", false)) {
+                LiveStatusService.startTimer(this, subject, timerEndAtMillis)
+            } else {
+                LiveStatusService.refreshAfterTimer(this)
+            }
+        } else if (settingsPrefs.getBoolean("live_clock_notification", false)) {
+            LiveStatusService.startClock(this)
+        } else {
+            LiveStatusService.stop(this)
+        }
+        show()
+    }
+
+    @Deprecated("Deprecated in Android API; retained for runtime notification permission result compatibility")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 9301) return
+        val feature = settingsPrefs.getString("pending_notification_setting", null)
+        settingsPrefs.edit().remove("pending_notification_setting").apply()
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && feature != null) {
+            val key = if (feature == "timer") "live_timer_notification" else "live_clock_notification"
+            settingsPrefs.edit().putBoolean(key, true).apply()
+            if (feature == "timer" && running) {
+                LiveStatusService.startTimer(this, subject, timerEndAtMillis)
+            } else if (feature == "clock" && !running) {
+                LiveStatusService.startClock(this)
+            }
+        } else {
+            Toast.makeText(this, "Notification permission was not granted.", Toast.LENGTH_LONG).show()
+        }
+        show()
+    }
+
     private fun defaultFocusMinutes(): Int =
         settingsPrefs.getInt("default_focus_minutes", 25).coerceIn(15, 60)
 
@@ -1271,6 +1350,7 @@ class MainActivity : Activity() {
                 val selectedTheme = options[which]
                 settingsPrefs.edit().putString("theme_mode", selectedTheme).apply()
                 themeMode = selectedTheme
+                StudyFocusWidgetUpdater.updateAll(this@MainActivity)
                 dialog.dismiss()
                 recreate()
             }

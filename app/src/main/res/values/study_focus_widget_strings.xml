@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_focus_timer_widget_description">StudyFocus countdown timer</string>
+    <string name="study_focus_clock_widget_description">StudyFocus flip clock</string>
+</resources>
