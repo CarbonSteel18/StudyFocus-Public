@@ -13,14 +13,14 @@
       --panel-hover: #302a35;
       --text: #f4f0f8;
       --muted: #aaa2b0;
-      --accent: #b99aff;
+      --accent: #c0c0c0;
       --border: #403746;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 36px 18px 56px;
-      background: radial-gradient(ellipse 780px 420px at 50% -180px, #b99aff12, transparent 72%), var(--bg);
+      background: radial-gradient(ellipse 780px 420px at 50% -180px, #c0c0c012, transparent 72%), var(--bg);
       color: var(--text);
       font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
@@ -65,7 +65,7 @@
     .version { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .tag {
       padding: 2px 9px;
-      border: 1px solid #b99aff44;
+      border: 1px solid #c0c0c044;
       border-radius: 999px;
       color: #d8c5ff;
       font-size: .75rem;
@@ -151,21 +151,21 @@
     <p class="intro" id="resultCount" aria-live="polite">Showing all documented releases.</p>
     <p class="empty" id="noResults">No matching versions. Try another search.</p>
 
-    <details class="release">
-      <summary><span class="version">Unreleased app update <span class="tag">In main · not yet published</span></span><span class="brief">Neutral glass-card colour correction</span></summary>
+    <details class="release" open>
+      <summary><span class="version">v1.0.6e <span class="tag">Latest published release</span></span><span class="brief">Remove green tint from frosted glass cards</span></summary>
       <div class="content">
-        <p>A small follow-up merged after v1.0.6d. It is present in the main branch but has not been assigned to a published APK release.</p>
+        <p>Updated the published Android build to remove the green tint from the frosted glass card surfaces.</p>
         <ul>
-          <li>Removed the green undertone from the frosted card surfaces, fields, muted text and borders.</li>
-          <li>Kept dark-mode surfaces neutral charcoal and light-mode surfaces warm white.</li>
-          <li>Kept interactive accents neutral as well; no green tint is used in the website surfaces.</li>
-          <li>This source update is not part of the v1.0.6d APK; it will be documented under a release only after a new version is published.</li>
+          <li>Changed the frosted-card treatment to a neutral, translucent finish instead of a green-tinted one.</li>
+          <li>Kept the visual treatment subtle, with restrained borders.</li>
+          <li>Published as the v1.0.6e APK.</li>
         </ul>
+        <p><a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/tag/v1.0.6e" target="_blank" rel="noopener">View v1.0.6e release</a></p>
       </div>
     </details>
 
-    <details class="release" open>
-      <summary><span class="version">v1.0.6d <span class="tag">Latest published release</span></span><span class="brief">Subtle glass cards and app visual refresh</span></summary>
+    <details class="release">
+      <summary><span class="version">v1.0.6d <span class="tag">Published release</span></span><span class="brief">Subtle glass cards and app visual refresh</span></summary>
       <div class="content">
         <p>Refined the Android app's main surfaces and brought the public website closer to the current app design.</p>
         <ul>
