@@ -16,7 +16,7 @@
         android:textSize="10sp"
         android:letterSpacing="0.08"
         android:fontFamily="sans" />
-    <TextView
+    <Chronometer
         android:id="@+id/study_widget_timer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

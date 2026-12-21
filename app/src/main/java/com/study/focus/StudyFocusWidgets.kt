@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import android.os.SystemClock
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -49,12 +50,24 @@ object StudyFocusWidgetUpdater {
             totalSeconds / 60L, totalSeconds % 60L
         )
         val subject = prefs.getString("subject", "General") ?: "General"
-        views.setTextViewText(R.id.study_widget_timer, time)
+        val duration = prefs.getInt("duration_minutes", 25).coerceIn(1, 180) * 60_000L
+        if (running && remaining > 0L) {
+            views.setChronometer(
+                R.id.study_widget_timer,
+                SystemClock.elapsedRealtime() + remaining,
+                "%s",
+                true
+            )
+            views.setChronometerCountDown(R.id.study_widget_timer, true)
+        } else {
+            views.setTextViewText(R.id.study_widget_timer, time)
+        }
         views.setTextViewText(
             R.id.study_widget_timer_caption,
             when {
                 running -> "FOCUSING · $subject"
                 remaining == 0L -> "SESSION COMPLETE"
+                remaining < duration -> "PAUSED · $subject"
                 else -> "READY · $subject"
             }
         )
