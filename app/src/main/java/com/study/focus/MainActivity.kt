@@ -488,8 +488,8 @@ class MainActivity : Activity() {
             if (isLightTheme) intArrayOf(0xFFDCE5D6.toInt(), 0xFFB8C9AE.toInt())
             else intArrayOf(0xFFB7C3AE.toInt(), 0xFF87977D.toInt())
         } else {
-            if (isLightTheme) intArrayOf(0xFFF7F4FA.toInt(), 0xFFE8E2EE.toInt())
-            else intArrayOf(0xFF393540.toInt(), 0xFF29262F.toInt())
+            if (isLightTheme) intArrayOf(0xFFF5F4EF.toInt(), 0xFFE9E8E1.toInt())
+            else intArrayOf(0xFF303630.toInt(), 0xFF252A25.toInt())
         }
     ).apply {
         cornerRadius = dp(15).toFloat()
@@ -610,7 +610,7 @@ class MainActivity : Activity() {
         val streak = View(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFC6A7FF.toInt(), 0x00FFFFFF)
+                intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFA9B79F.toInt(), 0x00FFFFFF)
             )
             alpha = 0f
             scaleX = 0.18f
@@ -991,8 +991,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                if (isLightTheme) intArrayOf(0xFFF7F4FA.toInt(), 0xFFE8E2EE.toInt())
-                else intArrayOf(0xFF202427.toInt(), 0xFF111315.toInt())
+                if (isLightTheme) intArrayOf(0xFFF5F4EF.toInt(), 0xFFE9E8E1.toInt())
+                else intArrayOf(0xFF202420.toInt(), 0xFF171B17.toInt())
             ).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), BORDER) }
             setPadding(dp(14), dp(13), dp(14), dp(13))
             visibility = if (flipControlsVisible) View.VISIBLE else View.GONE
@@ -1044,7 +1044,7 @@ class MainActivity : Activity() {
             includeFontPadding = false
         }
         tile.addView(number, FrameLayout.LayoutParams(-1, -1))
-        val seam = View(this).apply { setBackgroundColor(if (isLightTheme) 0xFFD8D2DE.toInt() else 0xFF111416.toInt()) }
+        val seam = View(this).apply { setBackgroundColor(if (isLightTheme) 0xFFDDDCD4.toInt() else 0xFF111511.toInt()) }
         tile.addView(seam, FrameLayout.LayoutParams(-1, dp(1), Gravity.CENTER))
         tile.tag = number
         flipDigitViews.add(number)
