@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/study_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="16dp"
+    android:background="@drawable/study_widget_surface_dark">
+    <TextView
+        android:id="@+id/study_widget_clock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="09:41"
+        android:textColor="#F0F1ED"
+        android:textSize="34sp"
+        android:textStyle="bold"
+        android:fontFamily="sans" />
+    <TextView
+        android:id="@+id/study_widget_clock_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="Monday, 22 December"
+        android:textColor="#A5A5A5"
+        android:textSize="11sp"
+        android:fontFamily="sans" />
+</LinearLayout>
