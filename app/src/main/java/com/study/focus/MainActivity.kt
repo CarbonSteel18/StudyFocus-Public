@@ -128,15 +128,15 @@ class MainActivity : Activity() {
             "System" -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             else -> false
         }
-    private val BG: Int get() = if (isLightTheme) 0xFFF5F3F8.toInt() else 0xFF101113.toInt()
-    private val CARD: Int get() = if (isLightTheme) 0xFFFFFFFF.toInt() else 0xFF27232D.toInt()
-    private val FIELD: Int get() = if (isLightTheme) 0xFFEEEAF4.toInt() else 0xFF34303B.toInt()
-    private val FG: Int get() = if (isLightTheme) 0xFF211D29.toInt() else 0xFFF1EFF4.toInt()
-    private val MUTED: Int get() = if (isLightTheme) 0xFF716B79.toInt() else 0xFFA6A2AD.toInt()
-    private val ACCENT: Int get() = if (isLightTheme) 0xFF7654B7.toInt() else 0xFFA78BFA.toInt()
+    private val BG: Int get() = if (isLightTheme) 0xFFF4F3EF.toInt() else 0xFF121413.toInt()
+    private val CARD: Int get() = if (isLightTheme) 0xFFFFFFFF.toInt() else 0xFF202420.toInt()
+    private val FIELD: Int get() = if (isLightTheme) 0xFFEDECE6.toInt() else 0xFF292E29.toInt()
+    private val FG: Int get() = if (isLightTheme) 0xFF252824.toInt() else 0xFFF0F1ED.toInt()
+    private val MUTED: Int get() = if (isLightTheme) 0xFF73766F.toInt() else 0xFFA5AAA2.toInt()
+    private val ACCENT: Int get() = if (isLightTheme) 0xFF657B68.toInt() else 0xFFA9B79F.toInt()
     private val GREEN: Int get() = if (isLightTheme) 0xFF287A56.toInt() else 0xFF83D6B0.toInt()
-    private val PURPLE_LIGHT: Int get() = if (isLightTheme) 0xFF6546A5.toInt() else 0xFFC4B5FD.toInt()
-    private val BORDER: Int get() = if (isLightTheme) 0xFFD9D2E2.toInt() else 0xFF403A49.toInt()
+    private val PURPLE_LIGHT: Int get() = if (isLightTheme) 0xFF657B68.toInt() else 0xFFA9B79F.toInt()
+    private val BORDER: Int get() = if (isLightTheme) 0xFFDCDDD5.toInt() else 0xFF3A403A.toInt()
     private val LIGHT_SYSTEM_UI_FLAGS: Int
         get() = if (isLightTheme) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
 
@@ -479,25 +479,34 @@ class MainActivity : Activity() {
     private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private fun gap(p: LinearLayout, n: Int = 9) { p.addView(View(this), LinearLayout.LayoutParams(1, dp(n))) }
     private fun card(p: LinearLayout): LinearLayout {
-        val v = col().apply { background = shape(CARD); setPadding(dp(15), dp(15), dp(15), dp(15)) }
+        val glass = if (isLightTheme) 0xE8FFFFFF.toInt() else 0xE8202420.toInt()
+        val v = col().apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(17).toFloat()
+                setColor(glass)
+                setStroke(dp(1), BORDER)
+            }
+            setPadding(dp(15), dp(15), dp(15), dp(15))
+        }
         p.addView(v, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(11) }); return v
     }
     private fun metalButton(primary: Boolean): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
         if (primary) {
-            if (isLightTheme) intArrayOf(0xFFB79DEB.toInt(), 0xFF9472D2.toInt())
-            else intArrayOf(0xFFB9A2FF.toInt(), 0xFF8664D8.toInt())
+            if (isLightTheme) intArrayOf(0xFFB8C5B1.toInt(), 0xFF9EAF98.toInt())
+            else intArrayOf(0xFF9EAF98.toInt(), 0xFF7F927A.toInt())
         } else {
             if (isLightTheme) intArrayOf(0xFFF7F4FA.toInt(), 0xFFE8E2EE.toInt())
             else intArrayOf(0xFF393540.toInt(), 0xFF29262F.toInt())
         }
     ).apply {
         cornerRadius = dp(15).toFloat()
-        setStroke(dp(1), if (primary) 0xFFC9B8FF.toInt() else BORDER)
+        setStroke(dp(1), if (primary) 0xFF879A80.toInt() else BORDER)
     }
     private fun btn(s: String, primary: Boolean = false, f: () -> Unit) = Button(this).apply {
         text = s; isAllCaps = false; textSize = 13f
-        setTextColor(if (primary) 0xFF211D29.toInt() else FG)
+        setTextColor(if (primary) 0xFF202820.toInt() else FG)
         background = metalButton(primary)
         stateListAnimator = null
         setOnClickListener { f() }
@@ -610,7 +619,7 @@ class MainActivity : Activity() {
         val streak = View(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFC6A7FF.toInt(), 0x00FFFFFF)
+                intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFA9B79F.toInt(), 0x00FFFFFF)
             )
             alpha = 0f
             scaleX = 0.18f
