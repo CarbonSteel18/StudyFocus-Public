@@ -12,10 +12,12 @@
         android:scaleType="centerCrop"
         android:visibility="gone" />
 
-    <View
+    <TextView
         android:id="@+id/study_widget_wallpaper_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:includeFontPadding="false"
+        android:text=""
         android:visibility="gone" />
 
     <LinearLayout
