@@ -7,11 +7,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.widget.RemoteViews
 import android.os.SystemClock
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import android.widget.RemoteViews
 
 object StudyFocusWidgetUpdater {
     private const val TIMER_PREFS = "study_focus_timer"
@@ -46,11 +43,12 @@ object StudyFocusWidgetUpdater {
         } else prefs.getLong("remaining_millis", 25L * 60_000L).coerceAtLeast(0L)
         val totalSeconds = remaining / 1000L
         val time = String.format(
-            Locale.getDefault(), "%02d:%02d",
+            java.util.Locale.getDefault(), "%02d:%02d",
             totalSeconds / 60L, totalSeconds % 60L
         )
         val subject = prefs.getString("subject", "General") ?: "General"
         val duration = prefs.getInt("duration_minutes", 25).coerceIn(1, 180) * 60_000L
+
         if (running && remaining > 0L) {
             views.setChronometer(
                 R.id.study_widget_timer,
@@ -61,6 +59,7 @@ object StudyFocusWidgetUpdater {
             views.setChronometerCountDown(R.id.study_widget_timer, true)
         } else {
             views.setTextViewText(R.id.study_widget_timer, time)
+            views.setChronometerCountDown(R.id.study_widget_timer, false)
         }
         views.setTextViewText(
             R.id.study_widget_timer_caption,
@@ -83,23 +82,58 @@ object StudyFocusWidgetUpdater {
     private fun updateClock(context: Context, manager: AppWidgetManager, id: Int) {
         val views = RemoteViews(context.packageName, R.layout.study_focus_clock_widget)
         val prefs = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
-        val is24Hour = prefs.getBoolean("widget_clock_24_hour", true)
-        val timePattern = if (is24Hour) "HH:mm" else "h:mm a"
-        views.setTextViewText(
-            R.id.study_widget_clock,
-            SimpleDateFormat(timePattern, Locale.getDefault()).format(Date())
+        val is24Hour = prefs.getBoolean("flip_clock_24_hour", true)
+        val showSeconds = prefs.getBoolean("flip_clock_show_seconds", true)
+
+        views.setCharSequence(R.id.study_widget_clock_hours, "setFormat12Hour", "hh")
+        views.setCharSequence(R.id.study_widget_clock_hours, "setFormat24Hour", "HH")
+        views.setCharSequence(R.id.study_widget_clock_minutes, "setFormat12Hour", "mm")
+        views.setCharSequence(R.id.study_widget_clock_minutes, "setFormat24Hour", "mm")
+        views.setCharSequence(R.id.study_widget_clock_seconds, "setFormat12Hour", "ss")
+        views.setCharSequence(R.id.study_widget_clock_seconds, "setFormat24Hour", "ss")
+        views.setCharSequence(R.id.study_widget_clock_period, "setFormat12Hour", "a")
+        views.setCharSequence(R.id.study_widget_clock_period, "setFormat24Hour", "")
+        views.setCharSequence(R.id.study_widget_clock_date, "setFormat12Hour", "EEEE, dd MMMM yyyy")
+        views.setCharSequence(R.id.study_widget_clock_date, "setFormat24Hour", "EEEE, dd MMMM yyyy")
+        views.setViewVisibility(
+            R.id.study_widget_clock_seconds_group,
+            if (showSeconds) android.view.View.VISIBLE else android.view.View.GONE
         )
-        views.setTextViewText(
-            R.id.study_widget_clock_date,
-            SimpleDateFormat("EEEE, dd MMMM", Locale.getDefault()).format(Date())
+        views.setViewVisibility(
+            R.id.study_widget_clock_period,
+            if (is24Hour) android.view.View.GONE else android.view.View.VISIBLE
         )
         applyWidgetTheme(
             context, views,
-            listOf(R.id.study_widget_clock),
-            listOf(R.id.study_widget_clock_date)
+            listOf(
+                R.id.study_widget_clock_hours,
+                R.id.study_widget_clock_minutes,
+                R.id.study_widget_clock_seconds
+            ),
+            listOf(R.id.study_widget_clock_date, R.id.study_widget_clock_period)
         )
+        val dark = isDarkTheme(context)
+        val tile = if (dark) R.drawable.study_widget_flip_tile_dark else R.drawable.study_widget_flip_tile_light
+        listOf(
+            R.id.study_widget_clock_hours,
+            R.id.study_widget_clock_minutes,
+            R.id.study_widget_clock_seconds
+        ).forEach { views.setInt(it, "setBackgroundResource", tile) }
         setOpenAppIntent(context, views)
         manager.updateAppWidget(id, views)
+    }
+
+    private fun isDarkTheme(context: Context): Boolean {
+        val settings = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
+        val mode = settings.getString("theme_mode", "Dark")
+        val systemNight = (context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        return when (mode) {
+            "Light" -> false
+            "System" -> systemNight
+            else -> true
+        }
     }
 
     private fun applyWidgetTheme(
@@ -108,24 +142,15 @@ object StudyFocusWidgetUpdater {
         foregroundIds: List<Int>,
         mutedIds: List<Int>
     ) {
-        val settings = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
-        val mode = settings.getString("theme_mode", "Dark")
-        val systemNight = (context.resources.configuration.uiMode and
-            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val dark = when (mode) {
-            "Light" -> false
-            "System" -> systemNight
-            else -> true
-        }
+        val dark = isDarkTheme(context)
         views.setInt(
             R.id.study_widget_root, "setBackgroundResource",
             if (dark) R.drawable.study_widget_surface_dark else R.drawable.study_widget_surface_light
         )
         val foreground = if (dark) 0xFFF0F1ED.toInt() else 0xFF252824.toInt()
         val muted = if (dark) 0xFFA5A5A5.toInt() else 0xFF73736F.toInt()
-        foregroundIds.forEach { id -> views.setInt(id, "setTextColor", foreground) }
-        mutedIds.forEach { id -> views.setInt(id, "setTextColor", muted) }
+        foregroundIds.forEach { id -> views.setTextColor(id, foreground) }
+        mutedIds.forEach { id -> views.setTextColor(id, muted) }
     }
 
     private fun setOpenAppIntent(context: Context, views: RemoteViews) {
