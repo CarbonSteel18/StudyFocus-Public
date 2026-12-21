@@ -485,8 +485,8 @@ class MainActivity : Activity() {
     private fun metalButton(primary: Boolean): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
         if (primary) {
-            if (isLightTheme) intArrayOf(0xFFB79DEB.toInt(), 0xFF9472D2.toInt())
-            else intArrayOf(0xFFB9A2FF.toInt(), 0xFF8664D8.toInt())
+            if (isLightTheme) intArrayOf(0xFFB8C5B1.toInt(), 0xFF9EAF98.toInt())
+            else intArrayOf(0xFF9EAF98.toInt(), 0xFF7F927A.toInt())
         } else {
             if (isLightTheme) intArrayOf(0xFFF7F4FA.toInt(), 0xFFE8E2EE.toInt())
             else intArrayOf(0xFF393540.toInt(), 0xFF29262F.toInt())
@@ -610,7 +610,7 @@ class MainActivity : Activity() {
         val streak = View(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFC6A7FF.toInt(), 0x00FFFFFF)
+                intArrayOf(0x00FFFFFF, 0xFFFFFFFF.toInt(), 0xFFA9B79F.toInt(), 0x00FFFFFF)
             )
             alpha = 0f
             scaleX = 0.18f
