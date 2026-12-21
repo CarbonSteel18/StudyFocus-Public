@@ -118,6 +118,20 @@
     summary:focus-visible,.tools input:focus{outline-color:#9eae93}
     .empty{border-color:#4a5545}
 
+  
+    /* Final restrained palette */
+    :root{--bg:#141614;--panel:#20231f;--panel-hover:#292e27;--text:#eeeee8;--muted:#a7aaa0;--accent:#b5c0aa;--border:#363b34}
+    body{background:var(--bg);color:var(--text)}
+    .release{background:#20231f;border-radius:10px;box-shadow:none}
+    .release:hover{border-color:#65715f}
+    .tag{background:#30392e;border:1px solid #4a5545;color:#c4ceb9;border-radius:5px}
+    .note{background:#20231f;border-left-color:#8f9d85}
+    a,summary::after,.eyebrow{color:#b5c0aa}
+    .back-link,.tools input,.tool-btn{box-shadow:none;border-radius:8px}
+    .back-link:hover,.tool-btn:hover{border-color:#65715f;transform:none}
+    summary:focus-visible,.tools input:focus{outline-color:#9eae93}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
   </style>
 </head>
 <body>
@@ -136,6 +150,19 @@
     </div>
     <p class="intro" id="resultCount" aria-live="polite">Showing all documented releases.</p>
     <p class="empty" id="noResults">No matching versions. Try another search.</p>
+
+    <details class="release">
+      <summary><span class="version">Unreleased app updates <span class="tag">In main · not yet published</span></span><span class="brief">Background customisation and visual refinement</span></summary>
+      <div class="content">
+        <p>These changes are present in the repository's main branch but are not being presented as a published app release. They will appear in release notes only after a corresponding version is published.</p>
+        <ul>
+          <li>Added a device-local image picker under Settings → App Background, with adjustable dimming and a reset option.</li>
+          <li>Applied the selected background across app screens, including the fullscreen Flip Clock; its digit tiles remain translucent for a subtle wallpaper effect.</li>
+          <li>Refined the app palette with warm neutrals and muted sage, removing the prominent purple accents.</li>
+          <li>Added lightly translucent, softly bordered surfaces to the standard Home, Tasks, Stats and Settings cards. The Flip Clock tiles retain their separate styling.</li>
+        </ul>
+      </div>
+    </details>
 
     <details class="release" open>
       <summary><span class="version">v1.0.6 <span class="tag">Planned · next phase</span></span><span class="brief">Settings control centre and navigation polish</span></summary>
