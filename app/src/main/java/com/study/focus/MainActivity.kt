@@ -1225,7 +1225,7 @@ class MainActivity : Activity() {
                     }
                     override fun onStartTrackingTouch(seekBar: SeekBar?) {}
                     override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                        settingsPrefs.edit().putInt("background_dim", progress).apply()
+                        settingsPrefs.edit().putInt("background_dim", (seekBar?.progress ?: 42).coerceIn(0, 80)).apply()
                         show()
                     }
                 })
