@@ -99,16 +99,24 @@
     .release[hidden] { display:none; }
     @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
   
-    /* Match the main site's quieter, product-led visual system. */
-    :root{--bg:#0d0d0f;--panel:#17171b;--panel-hover:#1e1d23;--text:#f3f1f6;--muted:#aaa6b1;--accent:#c6a9ff;--border:#303036}
+
+    /* Neutral, editorial release-history styling */
+    :root{color-scheme:dark;--bg:#141614;--panel:#20231f;--panel-hover:#292e27;--text:#eeeee8;--muted:#a7aaa0;--accent:#b5c0aa;--border:#363b34}
     body{background:var(--bg)}
-    .release{border-radius:11px;background:#151519}
-    .release:hover{border-color:#665286}
-    details[open] summary{background:#1b1a20}
-    .tag{border-radius:5px;border-color:#b99aff35;color:#cbb5ff}
-    .note{background:#17171b}
-    .back-link,.tools input,.tool-btn{border-radius:8px}
-    .back-link:hover,.tool-btn:hover{border-color:#8065a5;transform:none}
+    .eyebrow{color:#b5c0aa;letter-spacing:.06em}
+    .release{border-radius:9px;background:#20231f;box-shadow:none}
+    .release:hover{border-color:#65715f}
+    details[open] summary{background:#292e27}
+    summary::after{color:#b5c0aa}
+    .tag{border-radius:5px;border-color:#4a5545;color:#c4ceb9;background:#30392e}
+    .note{background:#20231f;border-left-color:#8f9d85}
+    a{color:#c0cbb5}
+    .back-link,.tools input,.tool-btn{border-radius:8px;box-shadow:none}
+    .back-link:hover,.tool-btn:hover{border-color:#65715f;transform:none}
+    .tools input{background:#20231f}
+    .tool-btn{background:#20231f}
+    summary:focus-visible,.tools input:focus{outline-color:#9eae93}
+    .empty{border-color:#4a5545}
 
   </style>
 </head>
