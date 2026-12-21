@@ -7,8 +7,8 @@ StudyFocus is a simple, dark-themed Android study companion that brings your tas
 ## Download StudyFocus
 
 <p align="center">
-  <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/download/v1.0.6d/StudyFocus-v1.0.6d.apk">
-    <strong>⬇️ Download StudyFocus v1.0.6d (Android APK)</strong>
+  <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/download/v1.0.6e/StudyFocus-v1.0.6e.apk">
+    <strong>⬇️ Download StudyFocus v1.0.6e (Android APK)</strong>
   </a>
   <br />
   <sub>Or <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest">view all releases</a>.</sub>
@@ -27,7 +27,7 @@ Download the APK only from this repository's official GitHub Releases page.
 | **Fullscreen flip clock** | Keep a clear clock view visible while you study, with enlarged digit tiles and a translucent treatment when a custom background is selected. |
 | **Custom app background** | Choose an image stored on your device, adjust its dimming and reset it at any time. The image stays on your device. |
 | **Appearance and focus settings** | Configure the app's appearance and preferred focus-session duration, and control the in-app completion alert. |
-| **Subtle card styling** | Home, Tasks, Stats and Settings use lightly translucent cards with restrained borders; the Flip Clock keeps its own visual treatment. |
+| **Subtle card styling** | Home, Tasks, Stats and Settings use lightly translucent cards with restrained borders; v1.0.6e removes the green tint from frosted surfaces. |
 | **Animated launch screen** | A short dynamic launch animation gives the app a more distinctive opening.
 | **Backup and restore** | Export an offline JSON backup and restore it after reviewing and confirming the import. |
 | **Local data storage** | Tasks and focus-session history are stored locally on your device using the Room database. |
