@@ -28,7 +28,9 @@ object StudyFocusTimerStore {
     fun read(context: Context): StudyFocusTimerSnapshot {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val hasState = prefs.contains("duration_minutes")
-        val duration = prefs.getInt("duration_minutes", 25).coerceIn(1, 180)
+        val configuredDefault = context.getSharedPreferences("study_focus_settings", Context.MODE_PRIVATE)
+            .getInt("default_focus_minutes", 25).coerceIn(15, 60)
+        val duration = prefs.getInt("duration_minutes", configuredDefault).coerceIn(1, 180)
         val subject = prefs.getString("subject", "General") ?: "General"
         val wasRunning = prefs.getBoolean("running", false)
         val endAt = prefs.getLong("end_at_millis", 0L)
@@ -37,16 +39,15 @@ object StudyFocusTimerStore {
         } else {
             prefs.getLong("remaining_millis", duration * 60_000L).coerceAtLeast(0L)
         }
-        val running = wasRunning && remaining > 0L
+        val running = wasRunning && endAt > 0L && remaining > 0L
         if (wasRunning && !running) {
             prefs.edit().putBoolean("running", false)
-                .putLong("remaining_millis", 0L)
+                .putLong("remaining_millis", remaining)
                 .putLong("end_at_millis", 0L)
                 .apply()
         }
         return StudyFocusTimerSnapshot(
-            hasState, duration, subject, remaining, running,
-            if (running) endAt else 0L
+            hasState, duration, subject, remaining, running, endAt
         )
     }
 
