@@ -58,7 +58,11 @@ object StudyFocusWidgetUpdater {
                 else -> "READY · $subject"
             }
         )
-        applyWidgetTheme(context, views)
+        applyWidgetTheme(
+            context, views,
+            listOf(R.id.study_widget_timer),
+            listOf(R.id.study_widget_timer_caption)
+        )
         setOpenAppIntent(context, views)
         manager.updateAppWidget(id, views)
     }
@@ -76,31 +80,39 @@ object StudyFocusWidgetUpdater {
             R.id.study_widget_clock_date,
             SimpleDateFormat("EEEE, dd MMMM", Locale.getDefault()).format(Date())
         )
-        applyWidgetTheme(context, views)
+        applyWidgetTheme(
+            context, views,
+            listOf(R.id.study_widget_clock),
+            listOf(R.id.study_widget_clock_date)
+        )
         setOpenAppIntent(context, views)
         manager.updateAppWidget(id, views)
     }
 
-    private fun applyWidgetTheme(context: Context, views: RemoteViews) {
+    private fun applyWidgetTheme(
+        context: Context,
+        views: RemoteViews,
+        foregroundIds: List<Int>,
+        mutedIds: List<Int>
+    ) {
         val settings = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
         val mode = settings.getString("theme_mode", "Dark")
-        val dark = mode != "Light"
+        val systemNight = (context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val dark = when (mode) {
+            "Light" -> false
+            "System" -> systemNight
+            else -> true
+        }
         views.setInt(
             R.id.study_widget_root, "setBackgroundResource",
             if (dark) R.drawable.study_widget_surface_dark else R.drawable.study_widget_surface_light
         )
         val foreground = if (dark) 0xFFF0F1ED.toInt() else 0xFF252824.toInt()
         val muted = if (dark) 0xFFA5A5A5.toInt() else 0xFF73736F.toInt()
-        listOf(
-            R.id.study_widget_timer, R.id.study_widget_clock
-        ).forEach { id ->
-            try { views.setTextColor(id, foreground) } catch (_: Exception) {}
-        }
-        listOf(
-            R.id.study_widget_timer_caption, R.id.study_widget_clock_date
-        ).forEach { id ->
-            try { views.setTextColor(id, muted) } catch (_: Exception) {}
-        }
+        foregroundIds.forEach { id -> views.setInt(id, "setTextColor", foreground) }
+        mutedIds.forEach { id -> views.setInt(id, "setTextColor", muted) }
     }
 
     private fun setOpenAppIntent(context: Context, views: RemoteViews) {
