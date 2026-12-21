@@ -13,14 +13,16 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.net.Uri
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 
 object StudyFocusWidgetUpdater {
     private const val TIMER_PREFS = "study_focus_timer"
     private const val SETTINGS_PREFS = "study_focus_settings"
-    private const val WALLPAPER_WIDTH = 600
-    private const val WALLPAPER_HEIGHT = 360
+    private const val WALLPAPER_WIDTH = 320
+    private const val WALLPAPER_HEIGHT = 192
+    private const val TAG = "StudyFocusWidgets"
 
     const val ACTION_TICK = "com.study.focus.WIDGET_TICK"
     const val ACTION_TIMER_PAUSE = "com.study.focus.WIDGET_TIMER_PAUSE"
@@ -45,7 +47,8 @@ object StudyFocusWidgetUpdater {
         alarm.setInexactRepeating(AlarmManager.RTC, nextMinute, 60_000L, pending)
     }
 
-    private fun updateTimer(context: Context, manager: AppWidgetManager, id: Int) {
+    private fun updateTimer(context: Context, manager: AppWidgetManager, id: Int, includeWallpaper: Boolean = true) {
+        try {
         val views = RemoteViews(context.packageName, R.layout.study_focus_timer_widget)
         val prefs = context.getSharedPreferences(TIMER_PREFS, Context.MODE_PRIVATE)
         val running = prefs.getBoolean("running", false)
@@ -96,12 +99,17 @@ object StudyFocusWidgetUpdater {
             listOf(R.id.study_widget_timer),
             listOf(R.id.study_widget_timer_caption)
         )
-        applyWallpaper(context, views)
+        if (includeWallpaper) applyWallpaper(context, views)
         setOpenAppIntent(context, views)
         manager.updateAppWidget(id, views)
+        } catch (error: Exception) {
+            Log.e(TAG, "Timer widget update failed (wallpaper=$includeWallpaper)", error)
+            if (includeWallpaper) updateTimer(context, manager, id, includeWallpaper = false)
+        }
     }
 
-    private fun updateClock(context: Context, manager: AppWidgetManager, id: Int) {
+    private fun updateClock(context: Context, manager: AppWidgetManager, id: Int, includeWallpaper: Boolean = true) {
+        try {
         val views = RemoteViews(context.packageName, R.layout.study_focus_clock_widget)
         val prefs = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
         val is24Hour = prefs.getBoolean("flip_clock_24_hour", true)
@@ -143,9 +151,13 @@ object StudyFocusWidgetUpdater {
             R.id.study_widget_clock_minutes,
             R.id.study_widget_clock_seconds
         ).forEach { views.setInt(it, "setBackgroundResource", tile) }
-        applyWallpaper(context, views)
+        if (includeWallpaper) applyWallpaper(context, views)
         setOpenAppIntent(context, views)
         manager.updateAppWidget(id, views)
+        } catch (error: Exception) {
+            Log.e(TAG, "Clock widget update failed (wallpaper=$includeWallpaper)", error)
+            if (includeWallpaper) updateClock(context, manager, id, includeWallpaper = false)
+        }
     }
 
     private fun applyWallpaper(context: Context, views: RemoteViews) {
@@ -158,7 +170,15 @@ object StudyFocusWidgetUpdater {
             return
         }
 
-        views.setImageViewBitmap(R.id.study_widget_wallpaper, bitmap)
+        try {
+            views.setImageViewBitmap(R.id.study_widget_wallpaper, bitmap)
+        } catch (error: Exception) {
+            Log.w(TAG, "Could not attach wallpaper bitmap; rendering widget without wallpaper", error)
+            bitmap.recycle()
+            views.setViewVisibility(R.id.study_widget_wallpaper, View.GONE)
+            views.setViewVisibility(R.id.study_widget_wallpaper_scrim, View.GONE)
+            return
+        }
         views.setViewVisibility(R.id.study_widget_wallpaper, View.VISIBLE)
         val dim = settings.getInt("background_dim", 42).coerceIn(0, 80)
         val dark = isDarkTheme(context)
