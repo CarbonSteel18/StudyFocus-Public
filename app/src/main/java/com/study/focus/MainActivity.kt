@@ -194,6 +194,7 @@ class MainActivity : Activity() {
         taskCache = store.tasks()
         sessionCache = store.sessions()
         restoreTimerState()
+        handleWidgetTimerAction(intent?.action)
         StudyFocusWidgetUpdater.updateAll(this)
         applyWindowTheme()
         flipHandler.post(flipTicker)
@@ -216,6 +217,7 @@ class MainActivity : Activity() {
                 }
                 settingsPrefs.edit().putString("background_image_uri", uri.toString()).apply()
                 Toast.makeText(this, "Background image saved.", Toast.LENGTH_SHORT).show()
+                StudyFocusWidgetUpdater.updateAll(this)
                 show()
             }
         }
@@ -1253,6 +1255,7 @@ class MainActivity : Activity() {
             gap(backgroundCard, 7)
             backgroundCard.addView(btn("Remove background image", false) {
                 settingsPrefs.edit().remove("background_image_uri").apply()
+                StudyFocusWidgetUpdater.updateAll(this)
                 show()
                 Toast.makeText(this, "Default background restored.", Toast.LENGTH_SHORT).show()
             })
@@ -1269,6 +1272,7 @@ class MainActivity : Activity() {
                     override fun onStartTrackingTouch(seekBar: SeekBar?) {}
                     override fun onStopTrackingTouch(seekBar: SeekBar?) {
                         settingsPrefs.edit().putInt("background_dim", (seekBar?.progress ?: 42).coerceIn(0, 80)).apply()
+                        StudyFocusWidgetUpdater.updateAll(this@MainActivity)
                         show()
                     }
                 })
@@ -1336,6 +1340,19 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Notification permission was not granted.", Toast.LENGTH_LONG).show()
         }
         show()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWidgetTimerAction(intent.action)
+    }
+
+    private fun handleWidgetTimerAction(action: String?) {
+        when (action) {
+            StudyFocusWidgetUpdater.ACTION_TIMER_PAUSE -> if (running) pause()
+            StudyFocusWidgetUpdater.ACTION_TIMER_RESUME -> if (!running) start()
+        }
     }
 
     private fun defaultFocusMinutes(): Int =
