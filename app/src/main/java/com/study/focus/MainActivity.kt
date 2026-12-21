@@ -128,15 +128,15 @@ class MainActivity : Activity() {
             "System" -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             else -> false
         }
-    private val BG: Int get() = if (isLightTheme) 0xFFF5F3F8.toInt() else 0xFF101113.toInt()
-    private val CARD: Int get() = if (isLightTheme) 0xFFFFFFFF.toInt() else 0xFF27232D.toInt()
-    private val FIELD: Int get() = if (isLightTheme) 0xFFEEEAF4.toInt() else 0xFF34303B.toInt()
-    private val FG: Int get() = if (isLightTheme) 0xFF211D29.toInt() else 0xFFF1EFF4.toInt()
-    private val MUTED: Int get() = if (isLightTheme) 0xFF716B79.toInt() else 0xFFA6A2AD.toInt()
-    private val ACCENT: Int get() = if (isLightTheme) 0xFF7654B7.toInt() else 0xFFA78BFA.toInt()
+    private val BG: Int get() = if (isLightTheme) 0xFFF4F3EF.toInt() else 0xFF121413.toInt()
+    private val CARD: Int get() = if (isLightTheme) 0xFFFFFFFF.toInt() else 0xFF202420.toInt()
+    private val FIELD: Int get() = if (isLightTheme) 0xFFEDECE6.toInt() else 0xFF292E29.toInt()
+    private val FG: Int get() = if (isLightTheme) 0xFF252923.toInt() else 0xFFF0F1EC.toInt()
+    private val MUTED: Int get() = if (isLightTheme) 0xFF72766F.toInt() else 0xFFA6AAA2.toInt()
+    private val ACCENT: Int get() = if (isLightTheme) 0xFF657A61.toInt() else 0xFFA9B79F.toInt()
     private val GREEN: Int get() = if (isLightTheme) 0xFF287A56.toInt() else 0xFF83D6B0.toInt()
-    private val PURPLE_LIGHT: Int get() = if (isLightTheme) 0xFF6546A5.toInt() else 0xFFC4B5FD.toInt()
-    private val BORDER: Int get() = if (isLightTheme) 0xFFD9D2E2.toInt() else 0xFF403A49.toInt()
+    private val PURPLE_LIGHT: Int get() = if (isLightTheme) 0xFF657A61.toInt() else 0xFFA9B79F.toInt()
+    private val BORDER: Int get() = if (isLightTheme) 0xFFDDDCD4.toInt() else 0xFF3B423B.toInt()
     private val LIGHT_SYSTEM_UI_FLAGS: Int
         get() = if (isLightTheme) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
 
@@ -485,19 +485,19 @@ class MainActivity : Activity() {
     private fun metalButton(primary: Boolean): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
         if (primary) {
-            if (isLightTheme) intArrayOf(0xFFB79DEB.toInt(), 0xFF9472D2.toInt())
-            else intArrayOf(0xFFB9A2FF.toInt(), 0xFF8664D8.toInt())
+            if (isLightTheme) intArrayOf(0xFFDCE5D6.toInt(), 0xFFB8C9AE.toInt())
+            else intArrayOf(0xFFB7C3AE.toInt(), 0xFF87977D.toInt())
         } else {
             if (isLightTheme) intArrayOf(0xFFF7F4FA.toInt(), 0xFFE8E2EE.toInt())
             else intArrayOf(0xFF393540.toInt(), 0xFF29262F.toInt())
         }
     ).apply {
         cornerRadius = dp(15).toFloat()
-        setStroke(dp(1), if (primary) 0xFFC9B8FF.toInt() else BORDER)
+        setStroke(dp(1), if (primary) (if (isLightTheme) 0xFF9EAF94.toInt() else 0xFF7F9076.toInt()) else BORDER)
     }
     private fun btn(s: String, primary: Boolean = false, f: () -> Unit) = Button(this).apply {
         text = s; isAllCaps = false; textSize = 13f
-        setTextColor(if (primary) 0xFF211D29.toInt() else FG)
+        setTextColor(if (primary) 0xFF252923.toInt() else FG)
         background = metalButton(primary)
         stateListAnimator = null
         setOnClickListener { f() }
