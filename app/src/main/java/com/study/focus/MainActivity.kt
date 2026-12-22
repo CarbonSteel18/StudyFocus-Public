@@ -51,7 +51,7 @@ import java.util.Locale
 private val SUBJECTS = listOf("General", "Physics", "Chemistry", "Mathematics", "Biology", "English")
 
 private data class Task(val id: Long, val title: String, val subject: String, val priority: Int, val due: Long, val done: Boolean)
-private data class Session(val subject: String, val seconds: Int, val ended: Long, val assignment: Boolean = false)
+private data class Session(val subject: String, val seconds: Int, val ended: Long, val assignment: Boolean = false, val id: String = "focus-$ended")
 
 private class Store(a: Activity) {
     private val p = a.getSharedPreferences("study_focus_v2", Activity.MODE_PRIVATE)
@@ -104,19 +104,21 @@ private class Store(a: Activity) {
             val a = JSONArray(p.getString("sessions", "[]") ?: "[]")
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
-                out.add(Session(o.optString("subject", "General"), o.optInt("seconds", o.optInt("minutes") * 60), o.optLong("ended"), o.optBoolean("assignment", false)))
+                val ended = o.optLong("ended")
+                out.add(Session(o.optString("subject", "General"), o.optInt("seconds", o.optInt("minutes") * 60), ended, o.optBoolean("assignment", false), o.optString("id", "focus-$ended")))
             }
             out
         } catch (_: Exception) { mutableListOf() }
     }
     fun addSession(s: Session) {
-        val all = sessions(); all.add(s)
+        val all = sessions()
+        if (all.none { it.id == s.id }) all.add(s)
         saveSessions(all)
     }
     fun saveSessions(list: List<Session>) {
         val a = JSONArray()
         list.takeLast(500).forEach { x -> a.put(JSONObject().apply {
-            put("subject", x.subject); put("seconds", x.seconds); put("ended", x.ended); put("assignment", x.assignment)
+            put("id", x.id); put("subject", x.subject); put("seconds", x.seconds); put("ended", x.ended); put("assignment", x.assignment)
         }) }
         p.edit().putString("sessions", a.toString()).apply()
     }
@@ -322,7 +324,7 @@ class MainActivity : Activity() {
                             }
                             val persisted = withContext(Dispatchers.IO) { repository.tasks() to repository.sessions() }
                             taskCache = persisted.first.map { Task(it.id, it.title, it.subject, it.priority, it.dueAtMillis, it.isDone) }.toMutableList()
-                            sessionCache = persisted.second.map { Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment) }.toMutableList()
+                            sessionCache = persisted.second.map { Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment, it.id) }.toMutableList()
                             store.saveTasks(taskCache)
                             store.saveSessions(sessionCache)
                             restored
@@ -368,24 +370,19 @@ class MainActivity : Activity() {
                     Task(it.id, it.title, it.subject, it.priority, it.dueAtMillis, it.isDone)
                 }.toMutableList()
                 sessionCache = persisted.second.map {
-                    Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment)
+                    Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment, it.id)
                 }.toMutableList()
                 // Timer completion can happen while migration or the initial Room read is
                 // suspended. Reconcile queued sessions against the database snapshot so none
                 // are lost and sessions already imported from SharedPreferences aren't doubled.
                 if (pendingSessions.isNotEmpty()) {
                     val queued = pendingSessions.filterNot { pending ->
-                        sessionCache.any { existing ->
-                            existing.subject == pending.subject &&
-                                existing.seconds == pending.seconds &&
-                                existing.ended == pending.ended &&
-                                existing.assignment == pending.assignment
-                        }
+                        sessionCache.any { existing -> existing.id == pending.id }
                     }
                     withContext(Dispatchers.IO) {
                         queued.forEach { session ->
                             repository.addSession(FocusSessionEntity(
-                                id = UUID.randomUUID().toString(),
+                                id = session.id,
                                 subject = session.subject,
                                 durationSeconds = session.seconds,
                                 endedAtMillis = session.ended,
@@ -435,13 +432,14 @@ class MainActivity : Activity() {
     }
 
     private fun addSession(session: Session) {
+        if (sessionCache.any { it.id == session.id }) return
         sessionCache.add(session)
         while (sessionCache.size > 500) sessionCache.removeAt(0)
         store.addSession(session)
         if (!roomReady) pendingSessions.add(session)
         if (roomReady) activityScope.launch {
             repository.addSession(FocusSessionEntity(
-                id = UUID.randomUUID().toString(),
+                id = session.id,
                 subject = session.subject,
                 durationSeconds = session.seconds,
                 endedAtMillis = session.ended,
@@ -871,6 +869,10 @@ class MainActivity : Activity() {
 
     private fun restoreTimerState() {
         val state = StudyFocusTimerStore.read(this)
+        StudyFocusTimerStore.pendingCompletion(this)?.let { completion ->
+            addSession(Session(completion.subject, completion.durationMinutes * 60, completion.endedAtMillis, false, completion.id))
+            StudyFocusTimerStore.acknowledgeCompletion(this, completion.id)
+        }
         if (!state.hasState) return
         duration = state.durationMinutes
         subject = state.subject
@@ -906,12 +908,16 @@ class MainActivity : Activity() {
                 if (tab == "Focus" && focusSection == "Timer") show()
             }
             override fun onFinish() {
+                val completedAt = timerEndAtMillis.takeIf { it > 0L } ?: System.currentTimeMillis()
+                val completionId = "focus-$completedAt"
+                StudyFocusTimerStore.markCompletion(this@MainActivity, completionId, subject, duration, completedAt)
+                addSession(Session(subject, duration * 60, completedAt, false, completionId))
+                StudyFocusTimerStore.acknowledgeCompletion(this@MainActivity, completionId)
                 left = 0L
                 running = false
                 timerEndAtMillis = 0L
                 persistTimerState()
                 LiveStatusService.refreshAfterTimer(this@MainActivity)
-                addSession(Session(subject, duration * 60, System.currentTimeMillis(), false))
                 if (settingsPrefs.getBoolean("focus_completion_alert", true)) {
                     Toast.makeText(this@MainActivity, "Focus session complete!", Toast.LENGTH_LONG).show()
                 }
