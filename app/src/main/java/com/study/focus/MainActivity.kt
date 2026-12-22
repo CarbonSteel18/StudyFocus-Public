@@ -120,7 +120,7 @@ private class Store(a: Activity) {
         list.takeLast(500).forEach { x -> a.put(JSONObject().apply {
             put("id", x.id); put("subject", x.subject); put("seconds", x.seconds); put("ended", x.ended); put("assignment", x.assignment)
         }) }
-        p.edit().putString("sessions", a.toString()).apply()
+        p.edit().putString("sessions", a.toString()).commit()
     }
 }
 
