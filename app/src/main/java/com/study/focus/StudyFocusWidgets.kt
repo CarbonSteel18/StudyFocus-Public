@@ -191,8 +191,17 @@ object StudyFocusWidgetUpdater {
                 )
                 views.setChronometerCountDown(R.id.study_widget_timer, true)
             } else {
-                views.setTextViewText(R.id.study_widget_timer, time)
+                // Explicitly stop the Chronometer before replacing its displayed value.
+                // Updating only the TextView text leaves the previously-started
+                // Chronometer running on some launchers/RemoteViews hosts.
+                views.setChronometer(
+                    R.id.study_widget_timer,
+                    SystemClock.elapsedRealtime() + remaining,
+                    "%s",
+                    false
+                )
                 views.setChronometerCountDown(R.id.study_widget_timer, false)
+                views.setTextViewText(R.id.study_widget_timer, time)
             }
             views.setTextViewText(
                 R.id.study_widget_timer_caption,
