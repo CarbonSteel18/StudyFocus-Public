@@ -363,6 +363,10 @@ class MainActivity : Activity() {
                 val imported = withContext(Dispatchers.IO) {
                     LegacyPreferencesImporter.migrate(applicationContext, database.studyFocusDao())
                 }
+                // Keep the SharedPreferences snapshot as a recovery source until every
+                // locally saved session is represented in Room. This also covers process death
+                // after the completion marker was acknowledged but before the Room write ran.
+                val localSessions = (sessionCache.toList() + pendingSessions).distinctBy { it.id }
                 val persisted = withContext(Dispatchers.IO) {
                     repository.tasks() to repository.sessions()
                 }
@@ -372,13 +376,16 @@ class MainActivity : Activity() {
                 sessionCache = persisted.second.map {
                     Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment, it.id)
                 }.toMutableList()
-                // Timer completion can happen while migration or the initial Room read is
-                // suspended. Reconcile queued sessions against the database snapshot so none
-                // are lost and sessions already imported from SharedPreferences aren't doubled.
-                if (pendingSessions.isNotEmpty()) {
-                    val queued = pendingSessions.filterNot { pending ->
-                        sessionCache.any { existing -> existing.id == pending.id }
+                val queued = localSessions.filterNot { pending ->
+                    sessionCache.any { existing ->
+                        existing.id == pending.id ||
+                            (existing.subject == pending.subject &&
+                                existing.seconds == pending.seconds &&
+                                existing.ended == pending.ended &&
+                                existing.assignment == pending.assignment)
                     }
+                }
+                if (queued.isNotEmpty()) {
                     withContext(Dispatchers.IO) {
                         queued.forEach { session ->
                             repository.addSession(FocusSessionEntity(
