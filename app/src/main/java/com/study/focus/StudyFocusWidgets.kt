@@ -45,14 +45,43 @@ object StudyFocusTimerStore {
         }
         val running = wasRunning && endAt > 0L && remaining > 0L
         if (wasRunning && !running) {
+            // A widget may observe expiry before MainActivity. Persist completion first.
+            if (endAt > 0L && remaining == 0L && !prefs.getBoolean("completion_pending", false)) {
+                prefs.edit().putBoolean("completion_pending", true)
+                    .putString("completion_id", "focus-$endAt")
+                    .putString("completion_subject", subject)
+                    .putInt("completion_duration", duration)
+                    .putLong("completion_ended_at", endAt).commit()
+            }
             prefs.edit().putBoolean("running", false)
                 .putLong("remaining_millis", remaining)
-                .putLong("end_at_millis", 0L)
-                .apply()
+                .putLong("end_at_millis", 0L).commit()
         }
         return StudyFocusTimerSnapshot(
             hasState, duration, subject, remaining, running, endAt
         )
+    }
+
+
+    data class PendingCompletion(val id: String, val subject: String, val durationMinutes: Int, val endedAtMillis: Long)
+    fun pendingCompletion(context: Context): PendingCompletion? {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!p.getBoolean("completion_pending", false)) return null
+        val id = p.getString("completion_id", null) ?: return null
+        return PendingCompletion(id, p.getString("completion_subject", "General") ?: "General",
+            p.getInt("completion_duration", 25).coerceIn(1, 180), p.getLong("completion_ended_at", 0L))
+    }
+    fun markCompletion(context: Context, id: String, subject: String, durationMinutes: Int, endedAtMillis: Long) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("completion_pending", true).putString("completion_id", id)
+            .putString("completion_subject", subject).putInt("completion_duration", durationMinutes.coerceIn(1, 180))
+            .putLong("completion_ended_at", endedAtMillis).commit()
+    }
+    fun acknowledgeCompletion(context: Context, id: String) {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (p.getString("completion_id", null) != id) return
+        p.edit().putBoolean("completion_pending", false).remove("completion_id")
+            .remove("completion_subject").remove("completion_duration").remove("completion_ended_at").commit()
     }
 
     fun save(
@@ -133,6 +162,9 @@ object StudyFocusWidgetUpdater {
     private val worker = Executors.newSingleThreadExecutor { task ->
         Thread(task, "StudyFocus-WidgetWorker").apply { isDaemon = true }
     }
+    private val refreshQueued = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val refreshAgain = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val completionCallbacks = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
 
     const val ACTION_TICK = "com.study.focus.WIDGET_TICK"
     const val ACTION_TIMER_PAUSE = "com.study.focus.WIDGET_TIMER_PAUSE"
@@ -140,13 +172,27 @@ object StudyFocusWidgetUpdater {
 
     fun updateAll(context: Context, onComplete: (() -> Unit)? = null) {
         val appContext = context.applicationContext
+        if (onComplete != null) completionCallbacks.add(onComplete)
+        if (!refreshQueued.compareAndSet(false, true)) {
+            refreshAgain.set(true)
+            return
+        }
         worker.execute {
             try {
-                updateAllNow(appContext)
+                do {
+                    refreshAgain.set(false)
+                    updateAllNow(appContext)
+                } while (refreshAgain.getAndSet(false))
             } catch (error: Exception) {
                 Log.e(TAG, "Widget refresh failed", error)
             } finally {
-                onComplete?.invoke()
+                refreshQueued.set(false)
+                if (refreshAgain.getAndSet(false)) updateAll(appContext)
+                val callbacks = completionCallbacks.toList()
+                completionCallbacks.clear()
+                callbacks.forEach { callback ->
+                    try { callback() } catch (error: Exception) { Log.w(TAG, "Widget refresh callback failed", error) }
+                }
             }
         }
     }
