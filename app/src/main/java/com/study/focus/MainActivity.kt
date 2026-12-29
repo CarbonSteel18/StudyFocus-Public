@@ -15,6 +15,9 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.SweepGradient
 import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.CountDownTimer
@@ -156,6 +159,8 @@ class MainActivity : Activity() {
     private lateinit var page: LinearLayout
     private var tab = "Home"
     private var launchAnimationShown = false
+    private var releaseNotesPageOpen = false
+    private var releaseNotesUpdate: UpdateCheckResult.Available? = null
     private var tasksSection = "Tasks"
     private var focusSection = "Timer"
     private var due = 0L
@@ -341,6 +346,11 @@ class MainActivity : Activity() {
 
     override fun onBackPressed() {
         when {
+            releaseNotesPageOpen -> {
+                releaseNotesPageOpen = false
+                releaseNotesUpdate = null
+                show()
+            }
             tab == "Focus" && focusSection == "Flip Clock" -> { focusSection = "Timer"; show() }
             tab == "Tasks" && tasksSection == "Stats" -> { tasksSection = "Tasks"; show() }
             else -> super.onBackPressed()
@@ -541,7 +551,16 @@ class MainActivity : Activity() {
         applyFlipImmersiveMode(false)
         val root = col().apply { setBackgroundColor(Color.TRANSPARENT) }
         val head = row().apply { setPadding(dp(20), dp(18), dp(20), dp(12)) }
-        head.addView(txt(tab, 25f, FG, true), LinearLayout.LayoutParams(0, -2, 1f))
+        if (releaseNotesPageOpen) {
+            head.addView(txt("What's New", 24f, FG, true), LinearLayout.LayoutParams(0, -2, 1f))
+            head.addView(btn("Close", false) {
+                releaseNotesPageOpen = false
+                releaseNotesUpdate = null
+                show()
+            })
+        } else {
+            head.addView(txt(tab, 25f, FG, true), LinearLayout.LayoutParams(0, -2, 1f))
+        }
         root.addView(head)
         val scroll = ScrollView(this)
         page = col().apply { setPadding(dp(20), dp(8), dp(20), dp(18)) }
@@ -552,25 +571,27 @@ class MainActivity : Activity() {
         } else if (tab == "Focus") {
             page.addView(sectionSwitch("Timer", "Flip Clock", focusSection) { focusSection = it; show() })
         }
-        val nav = row().apply { background = shape(CARD); setPadding(dp(5), dp(5), dp(5), dp(5)) }
-        listOf(Triple("Home", "⌂", "Home"), Triple("Tasks", "☷", "Tasks"),
-            Triple("Focus", "◷", "Focus"), Triple("Settings", "⚙", "Settings")).forEach { (name, symbol, label) ->
-            val selected = tab == name
-            val item = col().apply {
-                gravity = Gravity.CENTER
-                background = if (selected) shape(FIELD) else null
-                setPadding(dp(3), dp(7), dp(3), dp(7))
-                isClickable = true; isFocusable = true; contentDescription = label
-                setOnClickListener { tab = name; show() }
+        if (!releaseNotesPageOpen) {
+            val nav = row().apply { background = shape(CARD); setPadding(dp(5), dp(5), dp(5), dp(5)) }
+            listOf(Triple("Home", "⌂", "Home"), Triple("Tasks", "☷", "Tasks"),
+                Triple("Focus", "◷", "Focus"), Triple("Settings", "⚙", "Settings")).forEach { (name, symbol, label) ->
+                val selected = tab == name
+                val item = col().apply {
+                    gravity = Gravity.CENTER
+                    background = if (selected) shape(FIELD) else null
+                    setPadding(dp(3), dp(7), dp(3), dp(7))
+                    isClickable = true; isFocusable = true; contentDescription = label
+                    setOnClickListener { tab = name; show() }
+                }
+                item.addView(txt(symbol, if (name == "Focus") 24f else 19f, if (selected) PURPLE_LIGHT else MUTED, selected).apply {
+                    gravity = Gravity.CENTER
+                    includeFontPadding = false
+                })
+                item.addView(txt(label, 10f, if (selected) PURPLE_LIGHT else MUTED, selected).apply { gravity = Gravity.CENTER })
+                nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
             }
-            item.addView(txt(symbol, if (name == "Focus") 24f else 19f, if (selected) PURPLE_LIGHT else MUTED, selected).apply {
-                gravity = Gravity.CENTER
-                includeFontPadding = false
-            })
-            item.addView(txt(label, 10f, if (selected) PURPLE_LIGHT else MUTED, selected).apply { gravity = Gravity.CENTER })
-            nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
+            root.addView(nav, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(4), dp(12), dp(10)) })
         }
-        root.addView(nav, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(4), dp(12), dp(10)) })
         val host = FrameLayout(this).apply {
             setBackgroundColor(BG)
             addWallpaperLayer(this)
@@ -583,11 +604,15 @@ class MainActivity : Activity() {
             host.addView(launchOverlay, FrameLayout.LayoutParams(-1, -1))
         }
         setContentView(host)
-        when (tab) {
-            "Home" -> home()
-            "Tasks" -> if (tasksSection == "Stats") stats() else tasks()
-            "Focus" -> focus()
-            "Settings" -> settings()
+        if (releaseNotesPageOpen) {
+            releaseNotesPage()
+        } else {
+            when (tab) {
+                "Home" -> home()
+                "Tasks" -> if (tasksSection == "Stats") stats() else tasks()
+                "Focus" -> focus()
+                "Settings" -> settings()
+            }
         }
         launchOverlay?.let { overlay ->
             overlay.post { playLaunchAnimation(overlay) }
@@ -1446,20 +1471,114 @@ class MainActivity : Activity() {
     }
 
     private fun showUpdateDialog(update: UpdateCheckResult.Available) {
-        val notes = update.notes.ifBlank { "This release does not include release notes." }
-        val downloadUrl = update.apkUrl ?: update.releaseUrl
-        AlertDialog.Builder(this)
-            .setTitle("StudyFocus update available")
-            .setMessage("${update.releaseName}\nVersion: v${update.version}\n\n$notes\n\nBefore installing, export a backup from Settings → Backup & Restore as a precaution.")
-            .setNegativeButton("Later", null)
-            .setPositiveButton(if (update.apkUrl != null) "Download update" else "View release") { _, _ ->
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
-                } catch (_: Exception) {
-                    Toast.makeText(this, "Couldn't open the GitHub release page.", Toast.LENGTH_LONG).show()
-                }
+        releaseNotesUpdate = update
+        releaseNotesPageOpen = true
+        show()
+    }
+
+    private fun releaseNotesPage() {
+        val update = releaseNotesUpdate ?: run {
+            releaseNotesPageOpen = false
+            show()
+            return
+        }
+        val intro = card(page)
+        intro.addView(txt("STUDYFOCUS UPDATE", 10f, ACCENT, true))
+        gap(intro, 7)
+        intro.addView(txt(update.releaseName.ifBlank { "StudyFocus update" }, 22f, FG, true))
+        gap(intro, 5)
+        intro.addView(txt("Version v${update.version}", 12f, MUTED))
+        gap(intro, 12)
+        intro.addView(txt("A closer look at what's changed in this release.", 13f, FG))
+
+        val notesCard = card(page)
+        notesCard.addView(txt("RELEASE NOTES", 10f, ACCENT, true))
+        gap(notesCard, 9)
+        if (update.notes.isBlank()) {
+            notesCard.addView(txt("This release does not include published release notes.", 13f, MUTED))
+        } else {
+            addFormattedReleaseNotes(notesCard, update.notes)
+        }
+
+        val backup = card(page)
+        backup.addView(txt("Before you update", 16f, FG, true))
+        gap(backup, 5)
+        backup.addView(txt("As a precaution, export a backup from Settings → Backup & Restore before installing the new version.", 12f, MUTED))
+
+        val actions = card(page)
+        actions.addView(btn(if (update.apkUrl != null) "Download update" else "View release on GitHub", true) {
+            openExternalPage(update.apkUrl ?: update.releaseUrl, "GitHub release")
+        })
+        gap(actions, 7)
+        actions.addView(btn("Maybe later", false) {
+            releaseNotesPageOpen = false
+            releaseNotesUpdate = null
+            show()
+        })
+        gap(actions, 7)
+        actions.addView(btn("View full version history  ↗", false) {
+            openExternalPage("https://carbonsteel18.github.io/StudyFocus-Public/versions.html", "version history")
+        })
+    }
+
+    private fun addFormattedReleaseNotes(container: LinearLayout, markdown: String) {
+        var inCodeBlock = false
+        markdown.replace("\r\n", "\n").replace('\r', '\n').lines().forEach { sourceLine ->
+            val line = sourceLine.trim()
+            if (line.startsWith("```")) {
+                inCodeBlock = !inCodeBlock
+                return@forEach
             }
-            .show()
+            if (line.isBlank() || line == "---" || line == "***") {
+                if (line.isBlank()) gap(container, 4)
+                return@forEach
+            }
+
+            val headingLevel = line.takeWhile { it == '#' }.length
+            if (headingLevel > 0 && line.drop(headingLevel).startsWith(" ")) {
+                gap(container, 5)
+                container.addView(txt(line.drop(headingLevel).trim(), if (headingLevel == 1) 18f else 15f, FG, true))
+                gap(container, 3)
+                return@forEach
+            }
+
+            val numbered = Regex("^\\d+[.)]\\s+").find(line)
+            val bullet = line.startsWith("- ") || line.startsWith("* ") || numbered != null
+            val body = when {
+                line.startsWith("- ") || line.startsWith("* ") -> line.drop(2)
+                numbered != null -> line.removeRange(numbered.range)
+                else -> line.removePrefix("> ").let { if (inCodeBlock) it else it }
+            }
+            val textView = txt(markdownInlineText(body), 13f, if (line.startsWith("> ")) MUTED else FG)
+            textView.setLineSpacing(dp(2).toFloat(), 1f)
+            if (bullet) {
+                val item = row().apply { gravity = Gravity.TOP }
+                item.addView(txt("•", 16f, ACCENT, true), LinearLayout.LayoutParams(dp(18), -2))
+                item.addView(textView, LinearLayout.LayoutParams(0, -2, 1f))
+                container.addView(item)
+            } else {
+                container.addView(textView)
+            }
+            gap(container, 5)
+        }
+    }
+
+    private fun markdownInlineText(markdown: String): CharSequence {
+        val source = markdown
+            .replace(Regex("\\[([^\\]]+)\\]\\(https?://[^)]+\\)"), "$1")
+            .replace("`", "")
+        val output = SpannableStringBuilder()
+        val boldPattern = Regex("\\*\\*(.+?)\\*\\*")
+        var cursor = 0
+        boldPattern.findAll(source).forEach { match ->
+            output.append(source.substring(cursor, match.range.first))
+            val start = output.length
+            output.append(match.groupValues[1])
+            output.setSpan(StyleSpan(Typeface.BOLD), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            cursor = match.range.last + 1
+        }
+        output.append(source.substring(cursor))
+        return output
     }
 
     private fun launchApp(packageName: String, label: String) {
