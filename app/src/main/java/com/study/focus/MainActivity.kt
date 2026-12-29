@@ -1272,10 +1272,8 @@ class MainActivity : Activity() {
             10f, MUTED
         )); gap(data, 7)
         val backupActions = row().apply { gravity = Gravity.CENTER_VERTICAL }
-        backupActions.addView(btn("Export backup ↓", true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
-        backupActions.getChildAt(0).setOnClickListener { launchBackupExport() }
-        backupActions.addView(btn("Restore backup ↑", false), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
-        backupActions.getChildAt(1).setOnClickListener { launchBackupImport() }
+        backupActions.addView(btn("Export backup ↓", true) { launchBackupExport() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
+        backupActions.addView(btn("Restore backup ↑", false) { launchBackupImport() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
         data.addView(backupActions); gap(data, 5)
         data.addView(txt("Restoring replaces current tasks and focus history. The backup is validated before your data is changed.", 10f, MUTED))
         data.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true).apply { setPadding(0, dp(11), 0, dp(5)) })
