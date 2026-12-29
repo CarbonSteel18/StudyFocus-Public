@@ -1196,9 +1196,78 @@ class MainActivity : Activity() {
         }
     }
     private fun settings() {
+        // Three compact groups keep related controls together without reducing
+        // the touch targets or removing explanatory/safety information.
+        val study = card(page)
+        study.addView(txt("STUDY & NOTIFICATIONS", 10f, ACCENT, true)); gap(study, 5)
+        study.addView(txt("Set your default session and choose which status updates StudyFocus shows.", 11f, MUTED)); gap(study, 8)
+        study.addView(btn("Default focus duration · ${defaultFocusMinutes()} min", false) {
+            showDefaultFocusDurationDialog()
+        })
+        gap(study, 5)
+        val completionAlertEnabled = settingsPrefs.getBoolean("focus_completion_alert", true)
+        study.addView(btn(
+            if (completionAlertEnabled) "Focus completion alert · ON" else "Focus completion alert · OFF",
+            false
+        ) {
+            settingsPrefs.edit().putBoolean("focus_completion_alert", !completionAlertEnabled).apply()
+            show()
+        })
+        gap(study, 5)
+        val liveTimerEnabled = settingsPrefs.getBoolean("live_timer_notification", false)
+        study.addView(btn(
+            if (liveTimerEnabled) "Live study-session status · ON" else "Live study-session status · OFF",
+            false
+        ) { toggleNotificationFeature("timer") })
+        gap(study, 5)
+        val liveClockEnabled = settingsPrefs.getBoolean("live_clock_notification", false)
+        study.addView(btn(
+            if (liveClockEnabled) "Persistent Flip Clock status · ON" else "Persistent Flip Clock status · OFF",
+            false
+        ) { toggleNotificationFeature("clock") })
+        gap(study, 6)
+        study.addView(txt("Live status appears as an ongoing notification while enabled. Android controls its visibility in the status bar and notification shade.", 10f, MUTED))
+        study.addView(txt("HOME-SCREEN WIDGETS", 10f, ACCENT, true).apply { setPadding(0, dp(9), 0, dp(3)) })
+        study.addView(txt("Add the StudyFocus Timer or Flip Clock widget from your launcher's widget picker: long-press an empty area, choose Widgets, then select StudyFocus.", 10f, MUTED))
+
+        val personal = card(page)
+        personal.addView(txt("PERSONALISATION", 10f, ACCENT, true)); gap(personal, 5)
+        personal.addView(txt("Adjust the app's appearance and background.", 11f, MUTED)); gap(personal, 8)
+        personal.addView(btn("Theme · " + themeMode, false) { showThemeDialog() })
+        gap(personal, 5)
+        personal.addView(btn("Choose background image", true) { launchBackgroundPicker() })
+        if (settingsPrefs.getString("background_image_uri", null) != null) {
+            gap(personal, 5)
+            personal.addView(btn("Remove background image", false) {
+                settingsPrefs.edit().remove("background_image_uri").apply()
+                StudyFocusWidgetUpdater.updateAll(this)
+                show()
+                Toast.makeText(this, "Default background restored.", Toast.LENGTH_SHORT).show()
+            })
+            gap(personal, 7)
+            val dimLabel = txt("Background dimming · " + settingsPrefs.getInt("background_dim", 42) + "%", 11f, MUTED)
+            personal.addView(dimLabel)
+            val dimControl = SeekBar(this).apply {
+                max = 80
+                progress = settingsPrefs.getInt("background_dim", 42).coerceIn(0, 80)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        dimLabel.text = "Background dimming · $progress%"
+                    }
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                        settingsPrefs.edit().putInt("background_dim", (seekBar?.progress ?: 42).coerceIn(0, 80)).apply()
+                        StudyFocusWidgetUpdater.updateAll(this@MainActivity)
+                        show()
+                    }
+                })
+            }
+            personal.addView(dimControl, LinearLayout.LayoutParams(-1, dp(40)))
+        }
+
         val data = card(page)
         val dataHeading = row().apply { gravity = Gravity.CENTER_VERTICAL }
-        dataHeading.addView(txt("DATA & PRIVACY", 10f, ACCENT, true), LinearLayout.LayoutParams(0, -2, 1f))
+        dataHeading.addView(txt("DATA & APP", 10f, ACCENT, true), LinearLayout.LayoutParams(0, -2, 1f))
         val privacyInfo = TextView(this).apply {
             text = "i"
             textSize = 17f
@@ -1216,119 +1285,35 @@ class MainActivity : Activity() {
             setOnClickListener { showPrivacyDialog() }
         }
         dataHeading.addView(privacyInfo, LinearLayout.LayoutParams(dp(36), dp(36)))
-        data.addView(dataHeading); gap(data, 8)
-        data.addView(txt("Your study data stays on this device. You can export or restore an offline backup at any time.", 12f, MUTED)); gap(data, 12)
+        data.addView(dataHeading); gap(data, 5)
+        data.addView(txt("Your study data stays on this device. Backups are stored only in a location you choose.", 11f, MUTED)); gap(data, 8)
         val dataSummary = row()
         metric(dataSummary, taskCache.size.toString(), "Tasks", PURPLE_LIGHT)
         metric(dataSummary, sessionCache.size.toString(), "Focus sessions", ACCENT)
-        data.addView(dataSummary)
-
-        val backup = card(page)
-        backup.addView(txt("BACKUP & RESTORE", 10f, ACCENT, true)); gap(backup, 7)
-        backup.addView(txt("Keep an offline copy of your tasks and focus history. Your backup stays in a location you choose.", 12f, MUTED)); gap(backup, 12)
-        val backupSummary = row()
-        metric(backupSummary, taskCache.size.toString(), "Tasks", PURPLE_LIGHT)
-        metric(backupSummary, sessionCache.size.toString(), "Focus sessions", ACCENT)
-        backup.addView(backupSummary); gap(backup, 10)
+        data.addView(dataSummary); gap(data, 8)
         val lastBackup = backupPrefs.getLong("last_export_at", 0L)
-        backup.addView(txt(
-            if (lastBackup > 0L) "Last exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
-            11f, MUTED
-        )); gap(backup, 10)
-        backup.addView(btn("Export backup  ↓", true) { launchBackupExport() })
-        gap(backup, 7)
-        backup.addView(btn("Restore from backup  ↑", false) { launchBackupImport() })
-        gap(backup, 6)
-        backup.addView(txt("Restoring replaces current tasks and focus history. StudyFocus validates the file before changing your data.", 10f, MUTED))
-
-        val notifications = card(page)
-        notifications.addView(txt("NOTIFICATIONS & LIVE STATUS", 10f, ACCENT, true)); gap(notifications, 7)
-        val completionAlertEnabled = settingsPrefs.getBoolean("focus_completion_alert", true)
-        notifications.addView(txt("Control the in-app message shown when a focus session finishes.", 12f, MUTED)); gap(notifications, 9)
-        notifications.addView(btn(
-            if (completionAlertEnabled) "Focus completion alert · ON" else "Focus completion alert · OFF",
-            false
-        ) {
-            settingsPrefs.edit().putBoolean("focus_completion_alert", !completionAlertEnabled).apply()
-            show()
-        })
-        gap(notifications, 9)
-        val liveTimerEnabled = settingsPrefs.getBoolean("live_timer_notification", false)
-        notifications.addView(btn(
-            if (liveTimerEnabled) "Live study-session status · ON" else "Live study-session status · OFF",
-            false
-        ) { toggleNotificationFeature("timer") })
-        gap(notifications, 7)
-        val liveClockEnabled = settingsPrefs.getBoolean("live_clock_notification", false)
-        notifications.addView(btn(
-            if (liveClockEnabled) "Persistent Flip Clock status · ON" else "Persistent Flip Clock status · OFF",
-            false
-        ) { toggleNotificationFeature("clock") })
-        gap(notifications, 8)
-        notifications.addView(txt("Live status appears as an ongoing notification while enabled. Android controls its visibility in the status bar and notification shade.", 10f, MUTED))
-        notifications.addView(txt("HOME-SCREEN WIDGETS", 10f, ACCENT, true).apply { setPadding(0, dp(13), 0, dp(5)) })
-        notifications.addView(txt("Add the StudyFocus Timer or Flip Clock widget from your launcher's widget picker. Long-press an empty area of your home screen, choose Widgets, then select StudyFocus.", 11f, MUTED))
-
-        val focusPreferences = card(page)
-        focusPreferences.addView(txt("FOCUS PREFERENCES", 10f, ACCENT, true)); gap(focusPreferences, 7)
-        focusPreferences.addView(txt("Choose the duration used when you start a fresh focus session. A running or paused session is not changed.", 12f, MUTED)); gap(focusPreferences, 10)
-        focusPreferences.addView(btn("Default focus duration · " + defaultFocusMinutes() + " min", false) {
-            showDefaultFocusDurationDialog()
-        })
-
-        val appearance = card(page)
-        appearance.addView(txt("APPEARANCE", 10f, ACCENT, true)); gap(appearance, 7)
-        appearance.addView(txt("Choose the look that feels comfortable. Dark remains the default.", 12f, MUTED)); gap(appearance, 10)
-        appearance.addView(btn("Theme · " + themeMode, false) { showThemeDialog() })
-
-        val backgroundCard = card(page)
-        backgroundCard.addView(txt("APP BACKGROUND", 10f, ACCENT, true)); gap(backgroundCard, 7)
-        backgroundCard.addView(txt("Choose one image to appear behind every StudyFocus screen. It is stored as a local device setting.", 12f, MUTED)); gap(backgroundCard, 10)
-        backgroundCard.addView(btn("Choose background image", true) { launchBackgroundPicker() })
-        if (settingsPrefs.getString("background_image_uri", null) != null) {
-            gap(backgroundCard, 7)
-            backgroundCard.addView(btn("Remove background image", false) {
-                settingsPrefs.edit().remove("background_image_uri").apply()
-                StudyFocusWidgetUpdater.updateAll(this)
-                show()
-                Toast.makeText(this, "Default background restored.", Toast.LENGTH_SHORT).show()
-            })
-            gap(backgroundCard, 10)
-            val dimLabel = txt("Background dimming · " + settingsPrefs.getInt("background_dim", 42) + "%", 11f, MUTED)
-            backgroundCard.addView(dimLabel)
-            val dimControl = SeekBar(this).apply {
-                max = 80
-                progress = settingsPrefs.getInt("background_dim", 42).coerceIn(0, 80)
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                        dimLabel.text = "Background dimming · $progress%"
-                    }
-                    override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                        settingsPrefs.edit().putInt("background_dim", (seekBar?.progress ?: 42).coerceIn(0, 80)).apply()
-                        StudyFocusWidgetUpdater.updateAll(this@MainActivity)
-                        show()
-                    }
-                })
-            }
-            backgroundCard.addView(dimControl, LinearLayout.LayoutParams(-1, dp(42)))
-        }
-
-        val about = card(page)
-        about.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true)); gap(about, 8)
-        about.addView(txt("StudyFocus", 18f, FG, true))
-        about.addView(txt("Installed version · " + BuildConfig.RELEASE_LABEL, 12f, MUTED)); gap(about, 10)
-        about.addView(btn("Check for updates", true) { checkForUpdates(manual = true) })
-        gap(about, 7)
-        about.addView(btn("View version history  ↗", false) {
+        data.addView(txt(
+            if (lastBackup > 0L) "Last backup exported · " + dtf.format(Date(lastBackup)) else "No backup exported from this installation yet.",
+            10f, MUTED
+        )); gap(data, 7)
+        val backupActions = row().apply { gravity = Gravity.CENTER_VERTICAL }
+        backupActions.addView(btn("Export backup ↓", true) { launchBackupExport() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
+        backupActions.addView(btn("Restore backup ↑", false) { launchBackupImport() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
+        data.addView(backupActions); gap(data, 5)
+        data.addView(txt("Restoring replaces current tasks and focus history. The backup is validated before your data is changed.", 10f, MUTED))
+        data.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true).apply { setPadding(0, dp(11), 0, dp(5)) })
+        data.addView(txt("Installed version · " + BuildConfig.RELEASE_LABEL, 11f, MUTED)); gap(data, 7)
+        data.addView(btn("Check for updates", true) { checkForUpdates(manual = true) })
+        gap(data, 5)
+        data.addView(btn("Version history ↗", false) {
             openExternalPage("https://carbonsteel18.github.io/StudyFocus-Public/versions.html", "version history")
         })
-        gap(about, 7)
-        about.addView(btn("Report a bug / suggest a feature  ↗", false) {
+        gap(data, 5)
+        data.addView(btn("Report a bug / suggest a feature ↗", false) {
             openExternalPage("https://github.com/CarbonSteel18/StudyFocus-Public/issues", "GitHub issues")
         })
-        gap(about, 9)
-        about.addView(txt("Automatic update checks run when StudyFocus opens, at most once every 24 hours. Updates are never installed without your approval.", 11f, MUTED))
+        gap(data, 6)
+        data.addView(txt("Automatic update checks run when StudyFocus opens, at most once every 24 hours. Updates are never installed without your approval.", 10f, MUTED))
     }
 
     private fun toggleNotificationFeature(feature: String) {
