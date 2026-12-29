@@ -494,7 +494,7 @@ class MainActivity : Activity() {
         cornerRadius = dp(15).toFloat()
         if (c == CARD) setStroke(dp(1), BORDER)
     }
-    private fun txt(s: String, size: Float = 14f, color: Int = FG, bold: Boolean = false) = TextView(this).apply {
+    private fun txt(s: CharSequence, size: Float = 14f, color: Int = FG, bold: Boolean = false) = TextView(this).apply {
         text = s; textSize = size; setTextColor(color); if (bold) typeface = Typeface.DEFAULT_BOLD
     }
     private fun col() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
