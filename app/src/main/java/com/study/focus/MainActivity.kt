@@ -717,47 +717,89 @@ class MainActivity : Activity() {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val greeting = if (hour < 12) "Good morning." else if (hour < 17) "Good afternoon." else "Good evening."
 
+        // A compact, mobile-first overview keeps the most useful information above the fold.
         val welcome = card(page)
-        welcome.addView(txt(greeting, 22f, FG, true))
-        gap(welcome, 4)
+        welcome.addView(txt("YOUR STUDY SPACE", 10f, ACCENT, true))
+        gap(welcome, 7)
+        welcome.addView(txt(greeting, 23f, FG, true))
+        gap(welcome, 3)
         welcome.addView(txt(SimpleDateFormat("EEEE, dd MMMM", Locale.getDefault()).format(Date()), 12f, MUTED))
-        gap(welcome, 15)
+        gap(welcome, 17)
+
         val overview = row()
         metric(overview, "$todayMinutes min", "Focused today", ACCENT)
-        metric(overview, pending.toString(), "Tasks to do", PURPLE_LIGHT)
-        metric(overview, "$completion%", "Completed", GREEN)
+        metric(overview, pending.toString(), "Open tasks", PURPLE_LIGHT)
+        metric(overview, "$completion%", "Task progress", GREEN)
         welcome.addView(overview)
+        gap(welcome, 13)
+
+        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            this.progress = completion
+            progressTintList = android.content.res.ColorStateList.valueOf(ACCENT)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(FIELD)
+            isIndeterminate = false
+        }
+        welcome.addView(progress, LinearLayout.LayoutParams(-1, dp(6)))
 
         val focusCard = card(page)
-        focusCard.addView(txt("FOCUS SESSION", 10f, ACCENT, true)); gap(focusCard, 7)
-        focusCard.addView(txt(if (running) "Your session is in progress." else "Make some space for focused work.", 17f, FG, true)); gap(focusCard, 5)
-        focusCard.addView(txt(if (running) "Time remaining · ${time(left)}" else "A little progress, one session at a time.", 12f, MUTED)); gap(focusCard, 12)
-        focusCard.addView(btn(if (running) "Continue focusing  →" else "Start focusing  →", true) { tab = "Focus"; show() })
+        focusCard.addView(txt("FOCUS SESSION", 10f, ACCENT, true))
+        gap(focusCard, 8)
+        focusCard.addView(txt(
+            if (running) "Welcome back to your session." else "Make room for focused work.",
+            18f, FG, true
+        ))
+        gap(focusCard, 5)
+        focusCard.addView(txt(
+            if (running) "In progress · ${time(left)} remaining" else "Choose a subject and settle into a focused session.",
+            12f, MUTED
+        ))
+        gap(focusCard, 13)
+        focusCard.addView(btn(
+            if (running) "Continue session  →" else "Start a focus session  →", true
+        ) { tab = "Focus"; show() })
 
         val tasksCard = card(page)
-        tasksCard.addView(txt("TODAY'S TASKS", 10f, ACCENT, true)); gap(tasksCard, 8)
+        val taskHeader = row()
+        taskHeader.addView(txt("UP NEXT", 10f, ACCENT, true), LinearLayout.LayoutParams(0, -2, 1f))
+        taskHeader.addView(txt("$pending open", 10f, MUTED, true))
+        tasksCard.addView(taskHeader)
+        gap(tasksCard, 10)
         val next = all.filter { !it.done }
             .sortedWith(compareBy<Task> { if (it.due == 0L) Long.MAX_VALUE else it.due }.thenBy { it.priority })
-            .take(4)
+            .take(3)
         if (next.isEmpty()) {
-            tasksCard.addView(txt("You're all caught up. Add a task whenever you're ready.", 13f, MUTED))
+            tasksCard.addView(txt(
+                if (all.isEmpty()) "Your task list is clear. Add a task when something needs your attention."
+                else "Everything is completed. Take a moment to enjoy the progress.",
+                13f, MUTED
+            ))
         } else {
-            next.forEach { task ->
-                val line = row()
-                line.addView(txt("○", 17f, ACCENT, true).apply { setPadding(0, 0, dp(9), 0) })
+            next.forEachIndexed { index, task ->
+                val line = row().apply { gravity = Gravity.CENTER_VERTICAL }
+                line.addView(txt("○", 18f, ACCENT, true).apply {
+                    setPadding(0, 0, dp(10), 0)
+                })
                 val detail = col()
-                detail.addView(txt(task.title, 13f, FG, true))
+                detail.addView(txt(task.title, 13f, FG, true).apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                })
                 val dueLabel = if (task.due > 0L) " · Due " + df.format(Date(task.due)) else ""
-                detail.addView(txt(task.subject + dueLabel, 10f, MUTED))
+                val priorityLabel = when (task.priority) {
+                    1 -> "High"
+                    2 -> "Medium"
+                    else -> "Low"
+                }
+                detail.addView(txt(task.subject + " · " + priorityLabel + dueLabel, 10f, MUTED))
                 line.addView(detail, LinearLayout.LayoutParams(0, -2, 1f))
-                tasksCard.addView(line); gap(tasksCard, 9)
+                tasksCard.addView(line)
+                if (index != next.lastIndex) gap(tasksCard, 11)
             }
         }
+        gap(tasksCard, 12)
         tasksCard.addView(btn("View all tasks  →", false) { tab = "Tasks"; show() })
 
-        val weekCard = card(page)
-        weekCard.addView(txt("WEEKLY FOCUS", 10f, ACCENT, true)); gap(weekCard, 5)
-        weekCard.addView(txt("Your focused minutes over the last seven days.", 11f, MUTED)); gap(weekCard, 12)
         val daily = (6 downTo 0).map { offset ->
             val startDay = Calendar.getInstance().apply {
                 set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
@@ -769,22 +811,36 @@ class MainActivity : Activity() {
             val minutes = sessions.filter { it.ended >= from && it.ended < until }.sumOf { it.seconds } / 60
             (startDay.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault()) ?: "") to minutes
         }
+        val weekMinutes = daily.sumOf { it.second }
+        val weekCard = card(page)
+        val weekHeader = row()
+        weekHeader.addView(txt("WEEKLY FOCUS", 10f, ACCENT, true), LinearLayout.LayoutParams(0, -2, 1f))
+        weekHeader.addView(txt("$weekMinutes min", 12f, FG, true))
+        weekCard.addView(weekHeader)
+        gap(weekCard, 5)
+        weekCard.addView(txt("Your focused time over the last seven days.", 11f, MUTED))
+        gap(weekCard, 13)
+
         val maxMinutes = maxOf(1, daily.maxOfOrNull { it.second } ?: 0)
         val chart = row().apply { gravity = Gravity.BOTTOM }
-        daily.forEach { (day, minutes) ->
+        daily.forEachIndexed { index, (day, minutes) ->
+            val isToday = index == daily.lastIndex
             val column = col().apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
             val track = FrameLayout(this).apply { background = shape(FIELD) }
             val barHeight = if (minutes == 0) 3 else maxOf(8, 68 * minutes / maxMinutes)
             val bar = View(this).apply {
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(PURPLE_LIGHT, ACCENT)
+                    if (isToday) intArrayOf(ACCENT, PURPLE_LIGHT)
+                    else intArrayOf(PURPLE_LIGHT, ACCENT)
                 ).apply { cornerRadius = dp(6).toFloat() }
             }
             track.addView(bar, FrameLayout.LayoutParams(-1, dp(barHeight), Gravity.BOTTOM))
             column.addView(track, LinearLayout.LayoutParams(-1, dp(76)))
             gap(column, 5)
-            column.addView(txt(day, 9f, MUTED).apply { gravity = Gravity.CENTER })
+            column.addView(txt(if (isToday) "Today" else day, 9f, if (isToday) FG else MUTED, isToday).apply {
+                gravity = Gravity.CENTER
+            })
             chart.addView(column, LinearLayout.LayoutParams(0, -2, 1f).apply {
                 leftMargin = dp(3); rightMargin = dp(3)
             })
@@ -792,7 +848,8 @@ class MainActivity : Activity() {
         weekCard.addView(chart)
 
         val quick = card(page)
-        quick.addView(txt("QUICK LAUNCH", 10f, ACCENT, true)); gap(quick, 7)
+        quick.addView(txt("QUICK LAUNCH", 10f, ACCENT, true))
+        gap(quick, 8)
         quick.addView(btn("Open Spotify", false) { launchApp("com.spotify.music", "Spotify") })
 
         page.addView(txt(BuildConfig.RELEASE_LABEL, 10f, MUTED).apply {
