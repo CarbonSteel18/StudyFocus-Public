@@ -283,8 +283,20 @@ class MainActivity : Activity() {
     private fun exportBackupTo(uri: android.net.Uri) {
         activityScope.launch {
             try {
+                val portableSettings = BackupManager.BackupSettings(
+                    themeMode = settingsPrefs.getString("theme_mode", "Dark") ?: "Dark",
+                    defaultFocusMinutes = defaultFocusMinutes(),
+                    flipClock24Hour = flip24Hour,
+                    flipClockShowSeconds = flipShowSeconds,
+                    focusCompletionAlert = settingsPrefs.getBoolean("focus_completion_alert", true),
+                    backgroundDim = settingsPrefs.getInt("background_dim", 42).coerceIn(0, 80)
+                )
                 val json = withContext(Dispatchers.IO) {
-                    BackupManager.createBackup(repository.tasks(), repository.sessions())
+                    BackupManager.createBackup(
+                        repository.tasks(),
+                        repository.sessions(),
+                        settings = portableSettings
+                    )
                 }
                 withContext(Dispatchers.IO) {
                     contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(json) }
@@ -301,49 +313,121 @@ class MainActivity : Activity() {
     }
 
     private fun importBackupFrom(uri: android.net.Uri) {
-        AlertDialog.Builder(this)
-            .setTitle("Replace app data?")
-            .setMessage("Restoring a backup replaces your current tasks and focus history. Export a backup first if you want to keep the current data.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Restore") { _, _ ->
-                activityScope.launch {
-                    try {
-                        val json = withContext(Dispatchers.IO) {
-                            contentResolver.openInputStream(uri)?.use { input ->
-                                val output = ByteArrayOutputStream()
-                                val buffer = ByteArray(8192)
-                                var totalBytes = 0
-                                while (true) {
-                                    val count = input.read(buffer)
-                                    if (count < 0) break
-                                    totalBytes += count
-                                    require(totalBytes <= 10 * 1024 * 1024) {
-                                        "The selected backup file is too large."
-                                    }
-                                    output.write(buffer, 0, count)
-                                }
-                                String(output.toByteArray(), Charsets.UTF_8)
-                            } ?: throw IllegalStateException("Could not read the selected file.")
-                        }
-                        val report = taskWriteMutex.withLock {
-                            val restored = withContext(Dispatchers.IO) {
-                                BackupManager.restoreBackup(json, StudyFocusDatabase.getInstance(applicationContext).studyFocusDao())
+        activityScope.launch {
+            try {
+                val parsed = withContext(Dispatchers.IO) {
+                    val raw = contentResolver.openInputStream(uri)?.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var totalBytes = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            totalBytes += count
+                            require(totalBytes <= 10 * 1024 * 1024) {
+                                "The selected backup file is too large."
                             }
-                            val persisted = withContext(Dispatchers.IO) { repository.tasks() to repository.sessions() }
-                            taskCache = persisted.first.map { Task(it.id, it.title, it.subject, it.priority, it.dueAtMillis, it.isDone) }.toMutableList()
-                            sessionCache = persisted.second.map { Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment, it.id, it.startedAtMillis, it.status, it.notes) }.toMutableList()
-                            store.saveTasks(taskCache)
-                            store.saveSessions(sessionCache)
-                            restored
+                            output.write(buffer, 0, count)
                         }
-                        show()
-                        Toast.makeText(this@MainActivity, "Restored ${report.taskCount} tasks and ${report.sessionCount} sessions.", Toast.LENGTH_LONG).show()
-                    } catch (cancelled: CancellationException) { throw cancelled }
-                    catch (error: Exception) {
-                        Toast.makeText(this@MainActivity, "Restore failed: ${error.message ?: "invalid backup"}", Toast.LENGTH_LONG).show()
-                    }
+                        String(output.toByteArray(), Charsets.UTF_8)
+                    } ?: throw IllegalStateException("Could not read the selected file.")
+                    BackupManager.parseBackup(raw)
                 }
-            }.show()
+
+                val settingsSummary = if (parsed.settings != null) {
+                    "\n\nPortable settings are included. Device-specific notification permissions and background-image files are not transferred."
+                } else {
+                    "\n\nThis is a version 1 backup; your current app settings will be kept."
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Review backup")
+                    .setMessage(
+                        "Backup version ${parsed.sourceVersion}\n" +
+                            "Tasks: ${parsed.tasks.size}\n" +
+                            "Focus sessions: ${parsed.sessions.size}" +
+                            settingsSummary +
+                            "\n\nRestoring will replace your current tasks and focus history. Continue only if this is the backup you want."
+                    )
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Restore") { _, _ ->
+                        activityScope.launch {
+                            try {
+                                taskWriteMutex.withLock {
+                                    val dao = StudyFocusDatabase.getInstance(applicationContext).studyFocusDao()
+                                    val previousTasks = withContext(Dispatchers.IO) { repository.tasks() }
+                                    val previousSessions = withContext(Dispatchers.IO) { repository.sessions() }
+
+                                    val report = withContext(Dispatchers.IO) {
+                                        BackupManager.restoreBackup(parsed, dao)
+                                    }
+                                    try {
+                                        report.settings?.let { restored ->
+                                            val saved = settingsPrefs.edit()
+                                                .putString("theme_mode", restored.themeMode)
+                                                .putInt("default_focus_minutes", restored.defaultFocusMinutes)
+                                                .putBoolean("flip_clock_24_hour", restored.flipClock24Hour)
+                                                .putBoolean("flip_clock_show_seconds", restored.flipClockShowSeconds)
+                                                .putBoolean("focus_completion_alert", restored.focusCompletionAlert)
+                                                .putInt("background_dim", restored.backgroundDim)
+                                                .commit()
+                                            check(saved) { "Could not save restored app settings." }
+                                        }
+                                    } catch (settingsError: Exception) {
+                                        withContext(Dispatchers.IO) {
+                                            dao.replaceAllData(previousTasks, previousSessions)
+                                        }
+                                        throw settingsError
+                                    }
+
+                                    val persisted = withContext(Dispatchers.IO) {
+                                        repository.tasks() to repository.sessions()
+                                    }
+                                    taskCache = persisted.first.map {
+                                        Task(it.id, it.title, it.subject, it.priority, it.dueAtMillis, it.isDone)
+                                    }.toMutableList()
+                                    sessionCache = persisted.second.map {
+                                        Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment,
+                                            it.id, it.startedAtMillis, it.status, it.notes)
+                                    }.toMutableList()
+                                    store.saveTasks(taskCache)
+                                    store.saveSessions(sessionCache)
+
+                                    report.settings?.let { restored ->
+                                        themeMode = restored.themeMode
+                                        flip24Hour = restored.flipClock24Hour
+                                        flipShowSeconds = restored.flipClockShowSeconds
+                                        duration = restored.defaultFocusMinutes
+                                    }
+                                }
+                                StudyFocusWidgetUpdater.updateAll(this@MainActivity)
+                                recreate()
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "Restored ${parsed.tasks.size} tasks and ${parsed.sessions.size} sessions.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "Restore failed: ${error.message ?: "invalid backup"}",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                    .show()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Toast.makeText(
+                    this@MainActivity,
+                    "Backup could not be read: ${error.message ?: "invalid backup"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     override fun onBackPressed() {
