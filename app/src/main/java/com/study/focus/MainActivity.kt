@@ -27,6 +27,7 @@ import android.os.SystemClock
 import com.study.focus.data.analytics.AnalyticsSession
 import com.study.focus.data.analytics.AnalyticsTask
 import com.study.focus.data.analytics.StudyAnalyticsCalculator
+import com.study.focus.data.calendar.StudyCalendarDates
 import com.study.focus.data.backup.BackupManager
 import com.study.focus.data.database.FocusSessionEntity
 import com.study.focus.data.database.StudyFocusDatabase
@@ -175,6 +176,8 @@ class MainActivity : Activity() {
     private val pendingSessions = mutableListOf<Session>()
     private lateinit var page: LinearLayout
     private var tab = "Home"
+    private var calendarMode = "Month"
+    private var selectedCalendarDay = 0L
     private var launchAnimationShown = false
     private var releaseNotesPageOpen = false
     private var releaseNotesUpdate: UpdateCheckResult.Available? = null
@@ -680,7 +683,7 @@ class MainActivity : Activity() {
         if (!releaseNotesPageOpen) {
             val nav = row().apply { background = shape(CARD); setPadding(dp(5), dp(5), dp(5), dp(5)) }
             listOf(Triple("Home", "⌂", "Home"), Triple("Tasks", "☷", "Tasks"),
-                Triple("Focus", "◷", "Focus"), Triple("Settings", "⚙", "Settings")).forEach { (name, symbol, label) ->
+                Triple("Calendar", "▦", "Calendar"), Triple("Focus", "◷", "Focus"), Triple("Settings", "⚙", "Settings")).forEach { (name, symbol, label) ->
                 val selected = tab == name
                 val item = col().apply {
                     gravity = Gravity.CENTER
@@ -716,6 +719,7 @@ class MainActivity : Activity() {
             when (tab) {
                 "Home" -> home()
                 "Tasks" -> when (tasksSection) { "Stats" -> stats(); "History" -> sessionHistory(); else -> tasks() }
+                "Calendar" -> calendar()
                 "Focus" -> focus()
                 "Settings" -> settings()
             }
@@ -1394,6 +1398,143 @@ class MainActivity : Activity() {
         }
         flipPeriodView?.text = period
         flipDateView?.text = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale.getDefault()).format(Date())
+    }
+
+    private fun calendar() {
+        if (selectedCalendarDay == 0L) selectedCalendarDay = StudyCalendarDates.startOfDay(System.currentTimeMillis())
+        val allSessions = sessionList().filter { it.seconds > 0 && it.ended >= 0L }
+        val selectedDay = StudyCalendarDates.startOfDay(selectedCalendarDay)
+        val selectedDayEnd = StudyCalendarDates.addDays(selectedDay, 1)
+        val daySessions = allSessions.filter { it.ended >= selectedDay && it.ended < selectedDayEnd }
+            .sortedByDescending { it.ended }
+
+        page.addView(sectionSwitch("Month", "Week", calendarMode) { calendarMode = it; show() })
+        gap(page, 10)
+
+        val navigation = card(page)
+        val controls = row()
+        controls.addView(btn("‹", false) {
+            selectedCalendarDay = if (calendarMode == "Month") {
+                Calendar.getInstance().apply { timeInMillis = selectedDay; set(Calendar.DAY_OF_MONTH, 1); add(Calendar.MONTH, -1) }.timeInMillis
+            } else StudyCalendarDates.addDays(selectedDay, -7)
+            show()
+        }, LinearLayout.LayoutParams(dp(44), dp(42)))
+        val heading = if (calendarMode == "Month")
+            SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(selectedDay))
+        else {
+            val start = StudyCalendarDates.startOfWeek(selectedDay)
+            val end = StudyCalendarDates.addDays(start, 6)
+            SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(start)) + " – " +
+                SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(end))
+        }
+        controls.addView(txt(heading, 15f, FG, true).apply { gravity = Gravity.CENTER },
+            LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(btn("Today", false) {
+            selectedCalendarDay = StudyCalendarDates.startOfDay(System.currentTimeMillis())
+            show()
+        }, LinearLayout.LayoutParams(-2, dp(42)))
+        controls.addView(btn("›", false) {
+            selectedCalendarDay = if (calendarMode == "Month") {
+                Calendar.getInstance().apply { timeInMillis = selectedDay; set(Calendar.DAY_OF_MONTH, 1); add(Calendar.MONTH, 1) }.timeInMillis
+            } else StudyCalendarDates.addDays(selectedDay, 7)
+            show()
+        }, LinearLayout.LayoutParams(dp(44), dp(42)))
+        navigation.addView(controls)
+        gap(navigation, 10)
+
+        fun makeDayCell(dayMillis: Long, belongsToVisibleMonth: Boolean): LinearLayout {
+            val dayStart = StudyCalendarDates.startOfDay(dayMillis)
+            val dayEnd = StudyCalendarDates.addDays(dayStart, 1)
+            val count = allSessions.count { it.ended >= dayStart && it.ended < dayEnd }
+            val isSelected = dayStart == selectedDay
+            val dayNumber = Calendar.getInstance().apply { timeInMillis = dayStart }.get(Calendar.DAY_OF_MONTH)
+            return col().apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(1), dp(5), dp(1), dp(4))
+                background = if (isSelected) shape(FIELD) else null
+                isClickable = true
+                isFocusable = true
+                contentDescription = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date(dayStart)) +
+                    if (count > 0) ", $count study sessions" else ", no study sessions"
+                setOnClickListener { selectedCalendarDay = dayStart; show() }
+                addView(txt(dayNumber.toString(), 13f, FG, isSelected).apply {
+                    gravity = Gravity.CENTER
+                    alpha = if (belongsToVisibleMonth) 1f else 0.38f
+                })
+                addView(txt(if (count > 0) "● $count" else " ", 8f, ACCENT, count > 0).apply {
+                    gravity = Gravity.CENTER
+                    alpha = if (count > 0) 1f else 0f
+                })
+            }
+        }
+
+        if (calendarMode == "Month") {
+            val first = Calendar.getInstance().apply { timeInMillis = selectedDay; set(Calendar.DAY_OF_MONTH, 1) }
+            val firstDayOfWeek = first.firstDayOfWeek
+            val offset = (first.get(Calendar.DAY_OF_WEEK) - firstDayOfWeek + 7) % 7
+            val daysInMonth = first.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val cellCount = if (offset + daysInMonth <= 35) 35 else 42
+            val gridStart = StudyCalendarDates.addDays(first.timeInMillis, -offset)
+            val weekdayHeader = row()
+            (0..6).forEach { index ->
+                val weekday = Calendar.getInstance().apply {
+                    set(Calendar.DAY_OF_WEEK, ((firstDayOfWeek - 1 + index) % 7) + 1)
+                }.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault()) ?: ""
+                weekdayHeader.addView(txt(weekday.take(2), 10f, MUTED, true).apply { gravity = Gravity.CENTER },
+                    LinearLayout.LayoutParams(0, dp(24), 1f))
+            }
+            navigation.addView(weekdayHeader)
+            repeat(cellCount / 7) { weekIndex ->
+                val weekRow = row()
+                repeat(7) { dayIndex ->
+                    val offsetIndex = weekIndex * 7 + dayIndex
+                    val dayMillis = StudyCalendarDates.addDays(gridStart, offsetIndex)
+                    val inMonth = Calendar.getInstance().apply { timeInMillis = dayMillis }
+                        .get(Calendar.MONTH) == first.get(Calendar.MONTH)
+                    weekRow.addView(makeDayCell(dayMillis, inMonth),
+                        LinearLayout.LayoutParams(0, dp(49), 1f))
+                }
+                navigation.addView(weekRow)
+            }
+        } else {
+            val weekStart = StudyCalendarDates.startOfWeek(selectedDay)
+            val weekRow = row()
+            repeat(7) { index ->
+                val dayMillis = StudyCalendarDates.addDays(weekStart, index)
+                weekRow.addView(makeDayCell(dayMillis, true), LinearLayout.LayoutParams(0, dp(58), 1f))
+            }
+            navigation.addView(weekRow)
+        }
+
+        val daily = card(page)
+        daily.addView(txt("DAILY ACTIVITY", 10f, ACCENT, true)); gap(daily, 5)
+        daily.addView(txt(SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date(selectedDay)), 16f, FG, true))
+        gap(daily, 8)
+        val completedCount = daySessions.count { it.status.equals("COMPLETED", true) }
+        val interruptedCount = daySessions.count { it.status.equals("INTERRUPTED", true) }
+        val totalSeconds = daySessions.sumOf { it.seconds.toLong() }
+        daily.addView(txt("${formatElapsed(totalSeconds * 1000L)} focused · ${daySessions.size} sessions", 12f, MUTED))
+        if (daySessions.isNotEmpty()) {
+            gap(daily, 5)
+            daily.addView(txt("$completedCount completed · $interruptedCount interrupted", 11f, MUTED))
+        }
+        gap(daily, 12)
+        daily.addView(txt("SESSION HISTORY", 10f, ACCENT, true)); gap(daily, 8)
+        if (daySessions.isEmpty()) {
+            daily.addView(txt("No focus sessions recorded for this date.", 13f, MUTED))
+        } else {
+            daySessions.forEachIndexed { index, session ->
+                val item = col()
+                val status = if (session.status.equals("INTERRUPTED", true)) "Interrupted" else "Completed"
+                item.addView(txt(session.subject + " · " + formatElapsed(session.seconds * 1000L), 13f, FG, true))
+                val timeLabel = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(session.started)) +
+                    " – " + SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(session.ended))
+                item.addView(txt("$timeLabel · $status", 10f, MUTED))
+                if (session.notes.isNotBlank()) item.addView(txt(session.notes, 11f, MUTED))
+                daily.addView(item)
+                if (index != daySessions.lastIndex) gap(daily, 10)
+            }
+        }
     }
 
     private fun stats() {
