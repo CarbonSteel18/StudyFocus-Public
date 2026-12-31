@@ -1541,7 +1541,7 @@ class MainActivity : Activity() {
         }
         dataHeading.addView(privacyInfo, LinearLayout.LayoutParams(dp(36), dp(36)))
         data.addView(dataHeading); gap(data, 5)
-        data.addView(txt("Your study data stays on this device. Backups are stored only in a location you choose.", 11f, MUTED)); gap(data, 8)
+        data.addView(txt("Your study data stays on this device. Offline backups include tasks, focus history and portable preferences; notification permissions and background-image files remain device-specific.", 11f, MUTED)); gap(data, 8)
         val dataSummary = row()
         metric(dataSummary, taskCache.size.toString(), "Tasks", PURPLE_LIGHT)
         metric(dataSummary, sessionCache.size.toString(), "Focus sessions", ACCENT)
@@ -1555,7 +1555,7 @@ class MainActivity : Activity() {
         backupActions.addView(btn("Export backup ↓", true) { launchBackupExport() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
         backupActions.addView(btn("Restore backup ↑", false) { launchBackupImport() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
         data.addView(backupActions); gap(data, 5)
-        data.addView(txt("Restoring replaces current tasks and focus history. The backup is validated before your data is changed.", 10f, MUTED))
+        data.addView(txt("The selected backup is validated and summarized before you confirm. Restoring replaces tasks and focus history; version 2 backups also restore portable preferences.", 10f, MUTED))
         data.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true).apply { setPadding(0, dp(11), 0, dp(5)) })
         data.addView(txt("Installed version · " + BuildConfig.RELEASE_LABEL, 11f, MUTED)); gap(data, 7)
         data.addView(btn("Check for updates", true) { checkForUpdates(manual = true) })
