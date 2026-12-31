@@ -15,8 +15,9 @@ import org.json.JSONObject
  */
 object BackupManager {
     private const val FORMAT = "studyfocus-backup"
-    private const val CURRENT_VERSION = 2
+    private const val CURRENT_VERSION = 3
     private const val LEGACY_VERSION = 1
+    private const val PREVIOUS_VERSION = 2
     private const val MAX_BACKUP_CHARS = 10 * 1024 * 1024
     private const val MAX_TASKS = 10_000
     private const val MAX_SESSIONS = 500
@@ -70,7 +71,10 @@ object BackupManager {
                         .put("subject", task.subject)
                         .put("priority", task.priority)
                         .put("dueAtMillis", task.dueAtMillis)
-                        .put("isDone", task.isDone))
+                        .put("isDone", task.isDone)
+                        .put("recurrence", task.recurrence)
+                        .put("recurrenceInterval", task.recurrenceInterval)
+                        .put("subtasksJson", task.subtasksJson))
                 }
             })
             .put("sessions", JSONArray().apply {
@@ -113,7 +117,7 @@ object BackupManager {
             "This file was not created by StudyFocus."
         }
         val version = requiredInt(root, "version", "backup")
-        require(version == LEGACY_VERSION || version == CURRENT_VERSION) {
+        require(version == LEGACY_VERSION || version == PREVIOUS_VERSION || version == CURRENT_VERSION) {
             "Backup version $version is not supported by this app."
         }
         val createdAt = if (root.has("createdAtMillis")) {
@@ -144,6 +148,9 @@ object BackupManager {
             val priority = requiredInt(item, "priority", label)
             val dueAt = requiredLong(item, "dueAtMillis", label)
             val isDone = requiredBoolean(item, "isDone", label)
+            val recurrence = optionalString(item, "recurrence", "NONE", label).uppercase()
+            val recurrenceInterval = if (item.has("recurrenceInterval")) requiredInt(item, "recurrenceInterval", label) else 1
+            val subtasksJson = optionalString(item, "subtasksJson", "[]", label)
             require(id > 0L && taskIds.add(id)) { "Task IDs must be unique positive numbers." }
             require(title.isNotEmpty() && title.length <= 500) {
                 "Task ${index + 1} has an invalid title."
@@ -151,7 +158,15 @@ object BackupManager {
             require(subject.length <= 100) { "Task ${index + 1} has an invalid subject." }
             require(priority in 1..3) { "Task ${index + 1} has an invalid priority." }
             require(dueAt >= 0L) { "Task ${index + 1} has an invalid due date." }
-            tasks += TaskEntity(id, title, subject, priority, dueAt, isDone)
+            require(recurrence in setOf("NONE", "DAILY", "WEEKLY", "MONTHLY")) {
+                "Task ${index + 1} has an invalid recurrence rule."
+            }
+            require(recurrenceInterval in 1..30) { "Task ${index + 1} has an invalid recurrence interval." }
+            require(subtasksJson.length <= 20_000) { "Task ${index + 1} checklist is too large." }
+            try { require(JSONArray(subtasksJson).length() <= 30) } catch (_: Exception) {
+                throw IllegalArgumentException("Task ${index + 1} has an invalid checklist.")
+            }
+            tasks += TaskEntity(id, title, subject, priority, dueAt, isDone, recurrence, recurrenceInterval, subtasksJson)
         }
 
         val sessions = ArrayList<FocusSessionEntity>(sessionArray.length())
