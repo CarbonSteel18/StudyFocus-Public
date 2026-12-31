@@ -33,6 +33,7 @@ import com.study.focus.data.database.StudyFocusDatabase
 import com.study.focus.data.database.TaskEntity
 import com.study.focus.data.migration.LegacyPreferencesImporter
 import com.study.focus.data.repository.StudyFocusRepository
+import com.study.focus.data.tasks.TaskRecurrence
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

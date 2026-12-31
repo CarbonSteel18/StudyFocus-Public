@@ -12,16 +12,16 @@ class TaskRecurrenceTest {
 
     @Test fun dailyRecurrenceAdvancesOneLocalCalendarDay() {
         val start = date(2026, 12, 31)
-        val next = TaskRecurrence.nextDueAtMillis(start, "DAILY")
+        val next = TaskRecurrence.nextDueAtMillis(start, "DAILY", timeZone = utc)
         assertEquals(date(2027, 1, 1), next)
     }
 
     @Test fun weeklyAndMonthlyRecurrenceUseCalendarUnits() {
-        assertEquals(date(2027, 1, 7), TaskRecurrence.nextDueAtMillis(date(2026, 12, 31), "WEEKLY"))
-        assertEquals(date(2027, 1, 31), TaskRecurrence.nextDueAtMillis(date(2026, 12, 31), "MONTHLY"))
+        assertEquals(date(2027, 1, 7), TaskRecurrence.nextDueAtMillis(date(2026, 12, 31), "WEEKLY", timeZone = utc))
+        assertEquals(date(2027, 1, 31), TaskRecurrence.nextDueAtMillis(date(2026, 12, 31), "MONTHLY", timeZone = utc))
     }
 
     @Test fun noDueDateRemainsUnscheduled() {
-        assertEquals(0L, TaskRecurrence.nextDueAtMillis(0L, "DAILY"))
+        assertEquals(0L, TaskRecurrence.nextDueAtMillis(0L, "DAILY", timeZone = utc))
     }
 }
