@@ -20,5 +20,8 @@ data class FocusSessionEntity(
     val subject: String,
     val durationSeconds: Int,
     val endedAtMillis: Long,
-    val isAssignment: Boolean = false
+    val isAssignment: Boolean = false,
+    val startedAtMillis: Long = (endedAtMillis - durationSeconds * 1000L).coerceAtLeast(0L),
+    val status: String = "COMPLETED",
+    val notes: String = ""
 )

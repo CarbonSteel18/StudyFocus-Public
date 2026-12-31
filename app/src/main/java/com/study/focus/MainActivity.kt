@@ -54,7 +54,7 @@ import java.util.Locale
 private val SUBJECTS = listOf("General", "Physics", "Chemistry", "Mathematics", "Biology", "English")
 
 private data class Task(val id: Long, val title: String, val subject: String, val priority: Int, val due: Long, val done: Boolean)
-private data class Session(val subject: String, val seconds: Int, val ended: Long, val assignment: Boolean = false, val id: String = "focus-$ended")
+private data class Session(val subject: String, val seconds: Int, val ended: Long, val assignment: Boolean = false, val id: String = "focus-$ended", val started: Long = (ended - seconds * 1000L).coerceAtLeast(0L), val status: String = "COMPLETED", val notes: String = "")
 
 private class Store(a: Activity) {
     private val p = a.getSharedPreferences("study_focus_v2", Activity.MODE_PRIVATE)
@@ -108,7 +108,8 @@ private class Store(a: Activity) {
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
                 val ended = o.optLong("ended")
-                out.add(Session(o.optString("subject", "General"), o.optInt("seconds", o.optInt("minutes") * 60), ended, o.optBoolean("assignment", false), o.optString("id", "focus-$ended")))
+                val seconds = o.optInt("seconds", o.optInt("minutes") * 60)
+                out.add(Session(o.optString("subject", "General"), seconds, ended, o.optBoolean("assignment", false), o.optString("id", "focus-$ended"), o.optLong("started", (ended - seconds * 1000L).coerceAtLeast(0L)), o.optString("status", "COMPLETED"), o.optString("notes", "")))
             }
             out
         } catch (_: Exception) { mutableListOf() }
@@ -121,7 +122,7 @@ private class Store(a: Activity) {
     fun saveSessions(list: List<Session>) {
         val a = JSONArray()
         list.takeLast(500).forEach { x -> a.put(JSONObject().apply {
-            put("id", x.id); put("subject", x.subject); put("seconds", x.seconds); put("ended", x.ended); put("assignment", x.assignment)
+            put("id", x.id); put("subject", x.subject); put("seconds", x.seconds); put("ended", x.ended); put("assignment", x.assignment); put("started", x.started); put("status", x.status); put("notes", x.notes)
         }) }
         p.edit().putString("sessions", a.toString()).commit()
     }
@@ -169,6 +170,7 @@ class MainActivity : Activity() {
     private var left = 25L * 60000L
     private var running = false
     private var timerEndAtMillis = 0L
+    private var timerStartedAtMillis = 0L
     private val backupPrefs by lazy { getSharedPreferences("study_focus_backup", MODE_PRIVATE) }
     private var timer: CountDownTimer? = null
     private val flipDigitViews = mutableListOf<TextView>()
@@ -329,7 +331,7 @@ class MainActivity : Activity() {
                             }
                             val persisted = withContext(Dispatchers.IO) { repository.tasks() to repository.sessions() }
                             taskCache = persisted.first.map { Task(it.id, it.title, it.subject, it.priority, it.dueAtMillis, it.isDone) }.toMutableList()
-                            sessionCache = persisted.second.map { Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment, it.id) }.toMutableList()
+                            sessionCache = persisted.second.map { Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment, it.id, it.startedAtMillis, it.status, it.notes) }.toMutableList()
                             store.saveTasks(taskCache)
                             store.saveSessions(sessionCache)
                             restored
@@ -352,6 +354,7 @@ class MainActivity : Activity() {
                 show()
             }
             tab == "Focus" && focusSection == "Flip Clock" -> { focusSection = "Timer"; show() }
+            tab == "Tasks" && tasksSection == "History" -> { tasksSection = "Stats"; show() }
             tab == "Tasks" && tasksSection == "Stats" -> { tasksSection = "Tasks"; show() }
             else -> super.onBackPressed()
         }
@@ -384,7 +387,7 @@ class MainActivity : Activity() {
                     Task(it.id, it.title, it.subject, it.priority, it.dueAtMillis, it.isDone)
                 }.toMutableList()
                 sessionCache = persisted.second.map {
-                    Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment, it.id)
+                    Session(it.subject, it.durationSeconds, it.endedAtMillis, it.isAssignment, it.id, it.startedAtMillis, it.status, it.notes)
                 }.toMutableList()
                 val queued = localSessions.filterNot { pending ->
                     sessionCache.any { existing ->
@@ -460,7 +463,10 @@ class MainActivity : Activity() {
                 subject = session.subject,
                 durationSeconds = session.seconds,
                 endedAtMillis = session.ended,
-                isAssignment = session.assignment
+                isAssignment = session.assignment,
+                startedAtMillis = session.started,
+                status = session.status,
+                notes = session.notes
             ))
         }
     }
@@ -609,7 +615,7 @@ class MainActivity : Activity() {
         } else {
             when (tab) {
                 "Home" -> home()
-                "Tasks" -> if (tasksSection == "Stats") stats() else tasks()
+                "Tasks" -> when (tasksSection) { "Stats" -> stats(); "History" -> sessionHistory(); else -> tasks() }
                 "Focus" -> focus()
                 "Settings" -> settings()
             }
@@ -923,17 +929,17 @@ class MainActivity : Activity() {
         val presets = row()
         listOf(15, 25, 45, 60).forEach { n ->
             presets.addView(btn(n.toString() + "m", duration == n) {
-                if (!running) { duration = n; left = n * 60000L; persistTimerState(); show() }
+                if (!running && timerStartedAtMillis == 0L) { duration = n; left = n * 60000L; persistTimerState(); show() }
             },
                 LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
         }
         box.addView(presets); gap(box, 14)
         box.addView(txt("Study subject", 11f, MUTED))
-        val sp = spin(SUBJECTS); sp.setSelection(SUBJECTS.indexOf(subject).coerceAtLeast(0)); sp.isEnabled = !running
+        val sp = spin(SUBJECTS); sp.setSelection(SUBJECTS.indexOf(subject).coerceAtLeast(0)); sp.isEnabled = !running && timerStartedAtMillis == 0L
         sp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(p: AdapterView<*>?) {}
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                if (subject != SUBJECTS[pos]) {
+                if (timerStartedAtMillis == 0L && subject != SUBJECTS[pos]) {
                     subject = SUBJECTS[pos]
                     persistTimerState()
                 }
@@ -951,15 +957,16 @@ class MainActivity : Activity() {
     }
     private fun persistTimerState() {
         StudyFocusTimerStore.save(
-            this, duration, subject, left, running, timerEndAtMillis
+            this, duration, subject, left, running, timerEndAtMillis, timerStartedAtMillis
         )
         StudyFocusWidgetUpdater.updateAll(this)
     }
 
     private fun restoreTimerState() {
         val state = StudyFocusTimerStore.read(this)
-        StudyFocusTimerStore.pendingCompletion(this)?.let { completion ->
-            addSession(Session(completion.subject, completion.durationMinutes * 60, completion.endedAtMillis, false, completion.id))
+        val recoveredCompletion = StudyFocusTimerStore.pendingCompletion(this)
+        recoveredCompletion?.let { completion ->
+            addSession(Session(completion.subject, completion.durationMinutes * 60, completion.endedAtMillis, false, completion.id, completion.startedAtMillis, "COMPLETED"))
             StudyFocusTimerStore.acknowledgeCompletion(this, completion.id)
         }
         if (!state.hasState) return
@@ -968,12 +975,15 @@ class MainActivity : Activity() {
         left = state.remainingMillis
         val wasRunning = state.running
         timerEndAtMillis = state.endAtMillis
+        timerStartedAtMillis = if (recoveredCompletion != null && !state.running) 0L else state.startAtMillis
         if (wasRunning) {
             left = (timerEndAtMillis - System.currentTimeMillis()).coerceAtLeast(0L)
             if (left == 0L) {
                 running = false
+                val completedAt = timerEndAtMillis
+                addSession(Session(subject, duration * 60, completedAt, false, "focus-$completedAt", timerStartedAtMillis, "COMPLETED"))
+                timerStartedAtMillis = 0L
                 persistTimerState()
-                addSession(Session(subject, duration * 60, timerEndAtMillis, false))
             } else {
                 start()
             }
@@ -987,6 +997,7 @@ class MainActivity : Activity() {
             duration = defaultFocusMinutes()
             left = duration * 60000L
         }
+        if (timerStartedAtMillis <= 0L) timerStartedAtMillis = System.currentTimeMillis()
         running = true
         timerEndAtMillis = System.currentTimeMillis() + left
         persistTimerState()
@@ -999,12 +1010,13 @@ class MainActivity : Activity() {
             override fun onFinish() {
                 val completedAt = timerEndAtMillis.takeIf { it > 0L } ?: System.currentTimeMillis()
                 val completionId = "focus-$completedAt"
-                StudyFocusTimerStore.markCompletion(this@MainActivity, completionId, subject, duration, completedAt)
-                addSession(Session(subject, duration * 60, completedAt, false, completionId))
+                StudyFocusTimerStore.markCompletion(this@MainActivity, completionId, subject, duration, completedAt, timerStartedAtMillis)
+                addSession(Session(subject, duration * 60, completedAt, false, completionId, timerStartedAtMillis, "COMPLETED"))
                 StudyFocusTimerStore.acknowledgeCompletion(this@MainActivity, completionId)
                 left = 0L
                 running = false
                 timerEndAtMillis = 0L
+                timerStartedAtMillis = 0L
                 persistTimerState()
                 LiveStatusService.refreshAfterTimer(this@MainActivity)
                 if (settingsPrefs.getBoolean("focus_completion_alert", true)) {
@@ -1028,9 +1040,18 @@ class MainActivity : Activity() {
     }
 
     private fun reset() {
+        if (running && timerEndAtMillis > 0L) {
+            left = (timerEndAtMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+        }
         timer?.cancel()
         running = false
         timerEndAtMillis = 0L
+        val elapsedSeconds = ((duration * 60000L - left).coerceAtLeast(0L) / 1000L).toInt()
+        if (timerStartedAtMillis > 0L && elapsedSeconds > 0) {
+            val endedAt = System.currentTimeMillis()
+            addSession(Session(subject, elapsedSeconds, endedAt, false, "focus-reset-${UUID.randomUUID()}", timerStartedAtMillis, "INTERRUPTED"))
+        }
+        timerStartedAtMillis = 0L
         if (left <= 0L) duration = defaultFocusMinutes()
         left = duration * 60000L
         persistTimerState()
@@ -1249,9 +1270,102 @@ class MainActivity : Activity() {
         if (last.isEmpty()) recent.addView(txt("No completed focus sessions yet. Start your first one from Focus.", 13f, MUTED))
         last.forEach { s ->
             recent.addView(txt(s.subject + " · " + formatElapsed(s.seconds * 1000L) + if (s.assignment) " · Assignment" else "", 13f, FG, true))
-            recent.addView(txt(dtf.format(Date(s.ended)), 10f, MUTED)); gap(recent, 8)
+            recent.addView(txt(dtf.format(Date(s.ended)) + " · " + s.status.lowercase().replaceFirstChar { it.uppercase() }, 10f, MUTED)); gap(recent, 8)
+        }
+        recent.addView(btn("View full session history", false) { tasksSection = "History"; show() })
+    }
+
+    private fun sessionHistory() {
+        val intro = card(page)
+        intro.addView(txt("FOCUS SESSION HISTORY", 10f, ACCENT, true)); gap(intro, 6)
+        intro.addView(txt("Your completed and interrupted study sessions, stored locally on this device.", 12f, MUTED))
+        gap(intro, 10)
+        intro.addView(btn("Back to Stats", false) { tasksSection = "Stats"; show() })
+
+        val all = sessionList().sortedByDescending { it.ended }
+        val filterCard = card(page)
+        filterCard.addView(txt("FILTER BY SUBJECT", 10f, ACCENT, true)); gap(filterCard, 6)
+        val subjects = listOf("All subjects") + all.map { it.subject }.distinct().sorted()
+        val selected = historySubjectFilter.takeIf { it in subjects } ?: "All subjects"
+        val filter = spin(subjects)
+        filter.setSelection(subjects.indexOf(selected))
+        filter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val value = subjects[position]
+                if (historySubjectFilter != value) {
+                    historySubjectFilter = value
+                    show()
+                }
+            }
+        }
+        filterCard.addView(filter)
+
+        val visible = if (selected == "All subjects") all else all.filter { it.subject == selected }
+        val list = card(page)
+        list.addView(txt("SESSIONS · ${visible.size}", 10f, ACCENT, true)); gap(list, 8)
+        if (visible.isEmpty()) {
+            list.addView(txt("No sessions match this filter yet.", 13f, MUTED))
+        } else visible.forEach { session ->
+            list.addView(txt(session.subject + " · " + formatElapsed(session.seconds * 1000L), 14f, FG, true))
+            list.addView(txt(session.status.lowercase().replaceFirstChar { it.uppercase() } +
+                " · " + dtf.format(Date(session.started)) + " – " + dtf.format(Date(session.ended)), 10f, MUTED))
+            if (session.assignment) list.addView(txt("Assignment session", 10f, MUTED))
+            if (session.notes.isNotBlank()) {
+                gap(list, 4)
+                list.addView(txt(session.notes, 12f, FG))
+            }
+            gap(list, 5)
+            list.addView(btn(if (session.notes.isBlank()) "Add note" else "Edit note", false) {
+                editSessionNotes(session)
+            })
+            gap(list, 10)
         }
     }
+
+    private var historySubjectFilter = "All subjects"
+
+    private fun editSessionNotes(session: Session) {
+        val input = EditText(this).apply {
+            setText(session.notes)
+            hint = "Add a note about this session"
+            setTextColor(FG)
+            setHintTextColor(MUTED)
+            minLines = 2
+            maxLines = 5
+            gravity = Gravity.TOP
+            filters = arrayOf(android.text.InputFilter.LengthFilter(2000))
+        }
+        val padding = dp(12)
+        input.setPadding(padding, padding, padding, padding)
+        AlertDialog.Builder(this)
+            .setTitle("Session note")
+            .setView(input)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                val updated = session.copy(notes = input.text.toString().trim())
+                if (roomReady) {
+                    activityScope.launch {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                repository.updateSessionNotes(session.id, updated.notes)
+                            }
+                            sessionCache = sessionCache.map { if (it.id == session.id) updated else it }.toMutableList()
+                            store.saveSessions(sessionCache)
+                            show()
+                        } catch (error: Exception) {
+                            Toast.makeText(this@MainActivity, "Could not save session note: ${error.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                } else {
+                    sessionCache = sessionCache.map { if (it.id == session.id) updated else it }.toMutableList()
+                    store.saveSessions(sessionCache)
+                    show()
+                }
+            }
+            .show()
+    }
+
     private fun settings() {
         // Three compact groups keep related controls together without reducing
         // the touch targets or removing explanatory/safety information.

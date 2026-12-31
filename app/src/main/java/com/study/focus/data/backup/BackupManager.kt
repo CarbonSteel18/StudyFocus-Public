@@ -45,7 +45,10 @@ object BackupManager {
                         .put("subject", session.subject)
                         .put("durationSeconds", session.durationSeconds)
                         .put("endedAtMillis", session.endedAtMillis)
-                        .put("isAssignment", session.isAssignment))
+                        .put("isAssignment", session.isAssignment)
+                        .put("startedAtMillis", session.startedAtMillis)
+                        .put("status", session.status)
+                        .put("notes", session.notes))
                 }
             })
         val json = root.toString(2)
@@ -103,8 +106,14 @@ object BackupManager {
             require(id.isNotEmpty() && sessionIds.add(id)) { "Focus-session IDs must be unique and non-empty." }
             require(seconds >= 0) { "Focus session ${index + 1} has an invalid duration." }
             require(endedAt >= 0L) { "Focus session ${index + 1} has an invalid end time." }
+            val startedAt = if (item.has("startedAtMillis")) requiredLong(item, "startedAtMillis", "focus session ${index + 1}") else (endedAt - seconds * 1000L).coerceAtLeast(0L)
+            val status = item.optString("status", "COMPLETED").uppercase()
+            val notes = item.optString("notes", "")
+            require(startedAt in 0L..endedAt) { "Focus session ${index + 1} has an invalid start time." }
+            require(status in setOf("COMPLETED", "INTERRUPTED")) { "Focus session ${index + 1} has an invalid status." }
+            require(notes.length <= 2000) { "Focus session ${index + 1} has notes that are too long." }
             require(item.has("isAssignment")) { "Focus session ${index + 1} is missing its session type." }
-            sessions += FocusSessionEntity(id, subject, seconds, endedAt, item.optBoolean("isAssignment"))
+            sessions += FocusSessionEntity(id, subject, seconds, endedAt, item.optBoolean("isAssignment"), startedAt, status, notes)
         }
 
         // Replace both tables in one Room transaction, after full-document validation.

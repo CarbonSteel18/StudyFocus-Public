@@ -126,7 +126,7 @@ class LegacyPreferencesImporterTest {
     @Test
     fun backupRoundTripRestoresTasksAndFocusSessions() = runBlocking {
         val tasks = listOf(TaskEntity(11, "Revise NLM", "Physics", 1, 9876L, false))
-        val sessions = listOf(FocusSessionEntity("session-1", "Mathematics", 1500, 12345L, false))
+        val sessions = listOf(FocusSessionEntity("session-1", "Mathematics", 1500, 12345L, false, 10845L, "INTERRUPTED", "Revisit integration by parts"))
         database.studyFocusDao().replaceAllData(tasks, sessions)
 
         val json = BackupManager.createBackup(
@@ -145,6 +145,10 @@ class LegacyPreferencesImporterTest {
         assertEquals(1, report.sessionCount)
         assertEquals("Revise NLM", database.studyFocusDao().getTasks().single().title)
         assertEquals("session-1", database.studyFocusDao().getSessions().single().id)
+        val restoredSession = database.studyFocusDao().getSessions().single()
+        assertEquals(10845L, restoredSession.startedAtMillis)
+        assertEquals("INTERRUPTED", restoredSession.status)
+        assertEquals("Revisit integration by parts", restoredSession.notes)
     }
 
     @Test

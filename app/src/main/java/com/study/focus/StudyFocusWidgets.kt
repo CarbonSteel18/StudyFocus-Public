@@ -23,7 +23,8 @@ data class StudyFocusTimerSnapshot(
     val subject: String,
     val remainingMillis: Long,
     val running: Boolean,
-    val endAtMillis: Long
+    val endAtMillis: Long,
+    val startAtMillis: Long
 )
 
 object StudyFocusTimerStore {
@@ -38,6 +39,7 @@ object StudyFocusTimerStore {
         val subject = prefs.getString("subject", "General") ?: "General"
         val wasRunning = prefs.getBoolean("running", false)
         val endAt = prefs.getLong("end_at_millis", 0L)
+        val startAt = prefs.getLong("start_at_millis", (endAt - duration * 60_000L).coerceAtLeast(0L))
         val remaining = if (wasRunning && endAt > 0L) {
             (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
         } else {
@@ -51,37 +53,38 @@ object StudyFocusTimerStore {
                     .putString("completion_id", "focus-$endAt")
                     .putString("completion_subject", subject)
                     .putInt("completion_duration", duration)
-                    .putLong("completion_ended_at", endAt).commit()
+                    .putLong("completion_ended_at", endAt)
+                    .putLong("completion_started_at", startAt).commit()
             }
             prefs.edit().putBoolean("running", false)
                 .putLong("remaining_millis", remaining)
                 .putLong("end_at_millis", 0L).commit()
         }
         return StudyFocusTimerSnapshot(
-            hasState, duration, subject, remaining, running, endAt
+            hasState, duration, subject, remaining, running, endAt, startAt
         )
     }
 
 
-    data class PendingCompletion(val id: String, val subject: String, val durationMinutes: Int, val endedAtMillis: Long)
+    data class PendingCompletion(val id: String, val subject: String, val durationMinutes: Int, val endedAtMillis: Long, val startedAtMillis: Long)
     fun pendingCompletion(context: Context): PendingCompletion? {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!p.getBoolean("completion_pending", false)) return null
         val id = p.getString("completion_id", null) ?: return null
         return PendingCompletion(id, p.getString("completion_subject", "General") ?: "General",
-            p.getInt("completion_duration", 25).coerceIn(1, 180), p.getLong("completion_ended_at", 0L))
+            p.getInt("completion_duration", 25).coerceIn(1, 180), p.getLong("completion_ended_at", 0L), p.getLong("completion_started_at", 0L))
     }
-    fun markCompletion(context: Context, id: String, subject: String, durationMinutes: Int, endedAtMillis: Long) {
+    fun markCompletion(context: Context, id: String, subject: String, durationMinutes: Int, endedAtMillis: Long, startedAtMillis: Long) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("completion_pending", true).putString("completion_id", id)
             .putString("completion_subject", subject).putInt("completion_duration", durationMinutes.coerceIn(1, 180))
-            .putLong("completion_ended_at", endedAtMillis).commit()
+            .putLong("completion_ended_at", endedAtMillis).putLong("completion_started_at", startedAtMillis).commit()
     }
     fun acknowledgeCompletion(context: Context, id: String) {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (p.getString("completion_id", null) != id) return
         p.edit().putBoolean("completion_pending", false).remove("completion_id")
-            .remove("completion_subject").remove("completion_duration").remove("completion_ended_at").commit()
+            .remove("completion_subject").remove("completion_duration").remove("completion_ended_at").remove("completion_started_at").commit()
     }
 
     fun save(
@@ -90,7 +93,8 @@ object StudyFocusTimerStore {
         subject: String,
         remainingMillis: Long,
         running: Boolean,
-        endAtMillis: Long
+        endAtMillis: Long,
+        startAtMillis: Long
     ) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt("duration_minutes", durationMinutes.coerceIn(1, 180))
@@ -98,6 +102,7 @@ object StudyFocusTimerStore {
             .putLong("remaining_millis", remainingMillis.coerceAtLeast(0L))
             .putBoolean("running", running)
             .putLong("end_at_millis", if (running) endAtMillis else 0L)
+            .putLong("start_at_millis", startAtMillis.coerceAtLeast(0L))
             .apply()
     }
 }

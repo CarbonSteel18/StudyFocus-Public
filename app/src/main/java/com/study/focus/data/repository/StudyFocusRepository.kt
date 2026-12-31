@@ -34,5 +34,9 @@ class StudyFocusRepository(private val dao: StudyFocusDao) {
         dao.pruneSessions()
     }
 
+    suspend fun updateSessionNotes(id: String, notes: String) {
+        dao.updateSessionNotes(id, notes.take(2000))
+    }
+
     suspend fun counts(): Pair<Int, Int> = dao.taskCount() to dao.sessionCount()
 }
