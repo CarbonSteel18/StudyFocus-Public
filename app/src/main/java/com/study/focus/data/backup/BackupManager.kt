@@ -193,7 +193,7 @@ object BackupManager {
             )
         }
 
-        val settings = if (version == CURRENT_VERSION) {
+        val settings = if (version >= PREVIOUS_VERSION) {
             val item = root.optJSONObject("settings")
                 ?: throw IllegalArgumentException("The backup is missing its settings section.")
             BackupSettings(

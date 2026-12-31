@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [TaskEntity::class, FocusSessionEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class StudyFocusDatabase : RoomDatabase() {
@@ -25,6 +25,14 @@ abstract class StudyFocusDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE tasks ADD COLUMN recurrence TEXT NOT NULL DEFAULT 'NONE'")
+                database.execSQL("ALTER TABLE tasks ADD COLUMN recurrenceInterval INTEGER NOT NULL DEFAULT 1")
+                database.execSQL("ALTER TABLE tasks ADD COLUMN subtasksJson TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
         @Volatile
         private var INSTANCE: StudyFocusDatabase? = null
 
@@ -34,7 +42,7 @@ abstract class StudyFocusDatabase : RoomDatabase() {
                     context.applicationContext,
                     StudyFocusDatabase::class.java,
                     "studyfocus.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
     }
 }

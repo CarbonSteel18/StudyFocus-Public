@@ -11,7 +11,10 @@ data class TaskEntity(
     val subject: String,
     val priority: Int,
     val dueAtMillis: Long,
-    val isDone: Boolean
+    val isDone: Boolean,
+    val recurrence: String = "NONE",
+    val recurrenceInterval: Int = 1,
+    val subtasksJson: String = "[]"
 )
 
 @Entity(tableName = "focus_sessions", indices = [Index(value = ["endedAtMillis"]), Index(value = ["subject"])])
