@@ -964,7 +964,8 @@ class MainActivity : Activity() {
 
     private fun restoreTimerState() {
         val state = StudyFocusTimerStore.read(this)
-        StudyFocusTimerStore.pendingCompletion(this)?.let { completion ->
+        val recoveredCompletion = StudyFocusTimerStore.pendingCompletion(this)
+        recoveredCompletion?.let { completion ->
             addSession(Session(completion.subject, completion.durationMinutes * 60, completion.endedAtMillis, false, completion.id, completion.startedAtMillis, "COMPLETED"))
             StudyFocusTimerStore.acknowledgeCompletion(this, completion.id)
         }
@@ -974,7 +975,7 @@ class MainActivity : Activity() {
         left = state.remainingMillis
         val wasRunning = state.running
         timerEndAtMillis = state.endAtMillis
-        timerStartedAtMillis = state.startAtMillis
+        timerStartedAtMillis = if (recoveredCompletion != null && !state.running) 0L else state.startAtMillis
         if (wasRunning) {
             left = (timerEndAtMillis - System.currentTimeMillis()).coerceAtLeast(0L)
             if (left == 0L) {
