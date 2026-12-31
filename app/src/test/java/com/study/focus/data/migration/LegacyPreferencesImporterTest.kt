@@ -159,7 +159,7 @@ class LegacyPreferencesImporterTest {
         assertEquals("INTERRUPTED", restoredSession.status)
         assertEquals("Revisit integration by parts", restoredSession.notes)
         val parsed = BackupManager.parseBackup(json)
-        assertEquals(2, parsed.sourceVersion)
+        assertEquals(3, parsed.sourceVersion)
         assertEquals(999L, parsed.createdAtMillis)
         assertEquals("Light", parsed.settings?.themeMode)
         assertEquals(45, parsed.settings?.defaultFocusMinutes)

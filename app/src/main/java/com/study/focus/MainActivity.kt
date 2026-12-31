@@ -33,6 +33,7 @@ import com.study.focus.data.database.StudyFocusDatabase
 import com.study.focus.data.database.TaskEntity
 import com.study.focus.data.migration.LegacyPreferencesImporter
 import com.study.focus.data.repository.StudyFocusRepository
+import com.study.focus.data.tasks.TaskRecurrence
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +57,11 @@ import java.util.Locale
 
 private val SUBJECTS = listOf("General", "Physics", "Chemistry", "Mathematics", "Biology", "English")
 
-private data class Task(val id: Long, val title: String, val subject: String, val priority: Int, val due: Long, val done: Boolean)
+private data class Task(
+    val id: Long, val title: String, val subject: String, val priority: Int,
+    val due: Long, val done: Boolean, val recurrence: String = "NONE",
+    val recurrenceInterval: Int = 1, val subtasksJson: String = "[]"
+)
 private data class Session(val subject: String, val seconds: Int, val ended: Long, val assignment: Boolean = false, val id: String = "focus-$ended", val started: Long = (ended - seconds * 1000L).coerceAtLeast(0L), val status: String = "COMPLETED", val notes: String = "")
 
 private class Store(a: Activity) {
@@ -91,7 +96,12 @@ private class Store(a: Activity) {
             val a = JSONArray(p.getString("tasks", "[]") ?: "[]")
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
-                out.add(Task(o.optLong("id"), o.optString("title"), o.optString("subject", "General"), o.optInt("priority", 2).coerceIn(1, 3), o.optLong("due"), o.optBoolean("done")))
+                out.add(Task(
+                    o.optLong("id"), o.optString("title"), o.optString("subject", "General"),
+                    o.optInt("priority", 2).coerceIn(1, 3), o.optLong("due"), o.optBoolean("done"),
+                    o.optString("recurrence", "NONE"), o.optInt("recurrenceInterval", 1).coerceIn(1, 30),
+                    o.optJSONArray("subtasks")?.toString() ?: "[]"
+                ))
             }
             out
         } catch (_: Exception) { mutableListOf() }
@@ -101,6 +111,9 @@ private class Store(a: Activity) {
         list.forEach { t -> a.put(JSONObject().apply {
             put("id", t.id); put("title", t.title); put("subject", t.subject)
             put("priority", t.priority); put("due", t.due); put("done", t.done)
+                    put("recurrence", t.recurrence)
+                    put("recurrenceInterval", t.recurrenceInterval.coerceIn(1, 30))
+                    put("subtasks", JSONArray(t.subtasksJson))
         }) }
         p.edit().putString("tasks", a.toString()).apply()
     }
@@ -532,7 +545,7 @@ class MainActivity : Activity() {
         if (roomReady) activityScope.launch {
             taskWriteMutex.withLock {
                 repository.saveTasks(snapshot.map {
-                    TaskEntity(it.id, it.title, it.subject, it.priority, it.due, it.done)
+                    TaskEntity(it.id, it.title, it.subject, it.priority, it.due, it.done, it.recurrence, it.recurrenceInterval, it.subtasksJson)
                 })
             }
         }
@@ -951,10 +964,14 @@ class MainActivity : Activity() {
             setPadding(0, dp(4), dp(2), dp(8))
         }, LinearLayout.LayoutParams(-1, -2))
     }
+    private var selectedTaskSubject: String = "All subjects"
+
     private fun tasks() {
         val name = field("What do you need to study?")
         val subj = spin(SUBJECTS)
         val priority = spin(listOf("High priority", "Medium priority", "Low priority"))
+        val recurrence = spin(listOf("Does not repeat", "Daily", "Weekly", "Monthly"))
+        val subtasks = field("Checklist items (comma-separated, optional)")
         lateinit var dateBtn: Button
         dateBtn = btn(if (due == 0L) "＋ Add due date (optional)" else "Due " + df.format(Date(due))) {
             val c = Calendar.getInstance()
@@ -968,22 +985,48 @@ class MainActivity : Activity() {
         form.addView(name, LinearLayout.LayoutParams(-1, dp(50))); gap(form, 7)
         form.addView(txt("Subject", 11f, MUTED)); form.addView(subj); gap(form, 7)
         form.addView(txt("Priority", 11f, MUTED)); form.addView(priority); gap(form, 7)
+        form.addView(txt("Repeat", 11f, MUTED)); form.addView(recurrence); gap(form, 7)
+        form.addView(subtasks, LinearLayout.LayoutParams(-1, dp(50))); gap(form, 7)
         form.addView(dateBtn); gap(form, 8)
         form.addView(btn("Add task", true) {
             val s = name.text.toString().trim()
             if (s.isEmpty()) name.error = "Enter a task name" else {
                 val list = taskList()
-                list.add(Task((list.maxOfOrNull { it.id } ?: 0L) + 1L, s, subj.selectedItem.toString(), priority.selectedItemPosition + 1, due, false))
+                val checklist = subtasks.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(30)
+                val repeat = listOf("NONE", "DAILY", "WEEKLY", "MONTHLY")[recurrence.selectedItemPosition]
+                list.add(Task(
+                    (list.maxOfOrNull { it.id } ?: 0L) + 1L, s, subj.selectedItem.toString(),
+                    priority.selectedItemPosition + 1, due, false, repeat, 1, JSONArray(checklist).toString()
+                ))
                 saveTasks(list); due = 0L; show()
                 Toast.makeText(this, "Task added", Toast.LENGTH_SHORT).show()
             }
         })
         val all = taskList()
-        val open = all.filter { !it.done }.sortedBy { if (it.due == 0L) Long.MAX_VALUE else it.due }
-        val done = all.filter { it.done }
+        val filter = spin(listOf("All subjects") + SUBJECTS)
+        filter.setSelection((if (selectedTaskSubject == "All subjects") 0 else SUBJECTS.indexOf(selectedTaskSubject) + 1).coerceAtLeast(0))
+        page.addView(txt("FILTER BY SUBJECT", 10f, MUTED, true)); page.addView(filter); gap(page, 8)
+        filter.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val value = if (position == 0) "All subjects" else SUBJECTS[position - 1]
+                if (selectedTaskSubject != value) {
+                    selectedTaskSubject = value
+                    show()
+                }
+            }
+        }
+        val chosen = if (selectedTaskSubject == "All subjects") all else all.filter { it.subject == selectedTaskSubject }
+        val open = chosen.filter { !it.done }.sortedWith(compareBy<Task> { if (it.due > 0L && it.due < System.currentTimeMillis()) 0 else 1 }.thenBy { it.priority }.thenBy { if (it.due == 0L) Long.MAX_VALUE else it.due })
+        val overdue = open.filter { it.due > 0L && it.due < System.currentTimeMillis() }
+        val done = chosen.filter { it.done }
+        if (overdue.isNotEmpty()) {
+            page.addView(txt("OVERDUE · " + overdue.size, 10f, 0xFFFF6B6B.toInt(), true)); gap(page, 7)
+            overdue.forEach { taskRow(it) }
+        }
         page.addView(txt("PENDING · " + open.size, 10f, MUTED, true)); gap(page, 7)
         if (open.isEmpty()) page.addView(txt("No pending tasks. Nice work!", 13f, MUTED))
-        open.forEach { taskRow(it) }
+        open.filterNot { it in overdue }.forEach { taskRow(it) }
         page.addView(txt("COMPLETED · " + done.size, 10f, MUTED, true)); gap(page, 7)
         done.forEach { taskRow(it) }
         if (done.isNotEmpty()) page.addView(btn("Clear completed", false) {
@@ -994,7 +1037,25 @@ class MainActivity : Activity() {
         val box = card(page); val line = row()
         line.addView(txt(if (t.done) "✓" else "○", 21f, if (t.done) GREEN else ACCENT, true).apply {
             setPadding(0, 0, dp(10), 0)
-            setOnClickListener { saveTasks(taskList().map { if (it.id == t.id) it.copy(done = !it.done) else it }); show() }
+            setOnClickListener {
+                val list = taskList()
+                val target = list.firstOrNull { it.id == t.id } ?: return@setOnClickListener
+                val completing = !target.done
+                val updated = list.map { if (it.id == t.id) it.copy(done = completing) else it }.toMutableList()
+                if (completing && target.recurrence != "NONE") {
+                    val nextDue = TaskRecurrence.nextDueAtMillis(target.due, target.recurrence, target.recurrenceInterval)
+                    val nextId = (updated.maxOfOrNull { it.id } ?: 0L) + 1L
+                    val resetChecklist = try {
+                        val old = JSONArray(target.subtasksJson); val fresh = JSONArray()
+                        for (i in 0 until old.length()) {
+                            val item = old.opt(i)
+                            fresh.put(if (item is JSONObject) JSONObject(item.toString()).put("done", false) else item)
+                        }; fresh.toString()
+                    } catch (_: Exception) { "[]" }
+                    updated.add(target.copy(id = nextId, due = nextDue, done = false, subtasksJson = resetChecklist))
+                }
+                saveTasks(updated); show()
+            }
         })
         val details = col()
         val title = txt(t.title, 14f, if (t.done) MUTED else FG, true)
@@ -1002,7 +1063,26 @@ class MainActivity : Activity() {
         details.addView(title)
         val p = listOf("High", "Medium", "Low")[t.priority - 1]
         val dueText = if (t.due > 0) " · Due " + df.format(Date(t.due)) else ""
-        details.addView(txt(t.subject + " · " + p + " priority" + dueText, 10f, MUTED))
+        val repeatText = if (t.recurrence == "NONE") "" else " · " + t.recurrence.lowercase().replaceFirstChar { it.uppercase() }
+        val overdueText = if (!t.done && t.due > 0L && t.due < System.currentTimeMillis()) " · OVERDUE" else ""
+        details.addView(txt(t.subject + " · " + p + " priority" + dueText + repeatText + overdueText, 10f, if (overdueText.isNotEmpty()) 0xFFFF6B6B.toInt() else MUTED))
+        val checklist = try { JSONArray(t.subtasksJson) } catch (_: Exception) { JSONArray() }
+        if (checklist.length() > 0) {
+            details.addView(txt(checklist.length().toString() + " checklist items · tap to manage", 10f, ACCENT).apply {
+                setOnClickListener {
+                    val labels = Array(checklist.length()) { i -> checklist.optJSONObject(i)?.optString("title") ?: checklist.optString(i) }
+                    val checked = BooleanArray(checklist.length()) { i -> checklist.optJSONObject(i)?.optBoolean("done", false) ?: false }
+                    AlertDialog.Builder(this@MainActivity).setTitle(t.title + " checklist")
+                        .setMultiChoiceItems(labels, checked) { _, which, value -> checked[which] = value }
+                        .setPositiveButton("Save") { _, _ ->
+                            val updated = JSONArray()
+                            for (i in labels.indices) updated.put(JSONObject().put("title", labels[i]).put("done", checked[i]))
+                            saveTasks(taskList().map { if (it.id == t.id) it.copy(subtasksJson = updated.toString()) else it })
+                            show()
+                        }.setNegativeButton("Cancel", null).show()
+                }
+            })
+        }
         line.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
         line.addView(txt("×", 21f, MUTED).apply { setOnClickListener { saveTasks(taskList().filterNot { it.id == t.id }); show() } })
         box.addView(line)
