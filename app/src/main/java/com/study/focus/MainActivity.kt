@@ -1344,12 +1344,24 @@ class MainActivity : Activity() {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Save") { _, _ ->
                 val updated = session.copy(notes = input.text.toString().trim())
-                sessionCache = sessionCache.map { if (it.id == session.id) updated else it }.toMutableList()
-                store.saveSessions(sessionCache)
-                if (roomReady) activityScope.launch(Dispatchers.IO) {
-                    repository.updateSessionNotes(session.id, updated.notes)
+                if (roomReady) {
+                    activityScope.launch {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                repository.updateSessionNotes(session.id, updated.notes)
+                            }
+                            sessionCache = sessionCache.map { if (it.id == session.id) updated else it }.toMutableList()
+                            store.saveSessions(sessionCache)
+                            show()
+                        } catch (error: Exception) {
+                            Toast.makeText(this@MainActivity, "Could not save session note: ${error.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                } else {
+                    sessionCache = sessionCache.map { if (it.id == session.id) updated else it }.toMutableList()
+                    store.saveSessions(sessionCache)
+                    show()
                 }
-                show()
             }
             .show()
     }
