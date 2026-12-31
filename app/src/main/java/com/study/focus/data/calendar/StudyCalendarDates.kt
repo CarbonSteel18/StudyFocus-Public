@@ -20,10 +20,15 @@ object StudyCalendarDates {
             add(Calendar.DAY_OF_YEAR, days)
         }.timeInMillis
 
-    fun startOfWeek(timestamp: Long, timeZone: TimeZone = TimeZone.getDefault()): Long =
+    fun startOfWeek(
+        timestamp: Long,
+        timeZone: TimeZone = TimeZone.getDefault(),
+        firstDayOfWeek: Int = Calendar.getInstance(timeZone).firstDayOfWeek
+    ): Long =
         Calendar.getInstance(timeZone).apply {
+            this.firstDayOfWeek = firstDayOfWeek
             timeInMillis = startOfDay(timestamp, timeZone)
-            val offset = (get(Calendar.DAY_OF_WEEK) - firstDayOfWeek + 7) % 7
+            val offset = (get(Calendar.DAY_OF_WEEK) - this.firstDayOfWeek + 7) % 7
             add(Calendar.DAY_OF_YEAR, -offset)
         }.timeInMillis
 }

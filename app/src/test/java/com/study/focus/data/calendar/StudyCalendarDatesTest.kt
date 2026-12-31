@@ -41,7 +41,7 @@ class StudyCalendarDatesTest {
         val calendar = Calendar.getInstance(mondayFirst).apply { firstDayOfWeek = Calendar.MONDAY }
         val result = Calendar.getInstance(mondayFirst).apply {
             firstDayOfWeek = calendar.firstDayOfWeek
-            timeInMillis = StudyCalendarDates.startOfWeek(at(2027, 1, 6), mondayFirst)
+            timeInMillis = StudyCalendarDates.startOfWeek(at(2027, 1, 6), mondayFirst, Calendar.MONDAY)
         }
         assertEquals(Calendar.MONDAY, result.get(Calendar.DAY_OF_WEEK))
         assertEquals(4, result.get(Calendar.DAY_OF_MONTH))
