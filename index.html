@@ -267,6 +267,46 @@ document.querySelectorAll('.screen-preview [data-minutes]').forEach(button=>{
 });
 
 function sfEscape(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-async function sfLoadReleases(){const status=document.getElementById("releaseFeedStatus");try{const res=await fetch("https://api.github.com/repos/CarbonSteel18/StudyFocus-Public/releases?per_page=3");if(!res.ok)throw Error("GitHub unavailable");const arr=(await res.json()).filter(r=>!r.draft);if(!arr.length)throw Error("No releases");document.getElementById("releaseList").innerHTML=arr.slice(0,3).map(r=>'<article class="extra-card"><span class="pill">'+sfEscape(r.tag_name)+'</span><h3>'+sfEscape(r.name||r.tag_name)+'</h3><p>'+sfEscape((r.body||"Release notes are available on GitHub.").replace(/[#*\n\r]/g," ").slice(0,180))+'</p><a style="display:inline-block;margin-top:12px;color:#c5a3ff;font-size:12px;font-weight:800" href="'+r.html_url+'" target="_blank" rel="noopener">Read release notes ↗</a></article>').join("");status.textContent="Synced with the official GitHub Releases feed.";const r=arr.find(x=>!x.prerelease)||arr[0];document.getElementById("centerVersion").textContent=r.name||r.tag_name;document.getElementById("centerNotes").textContent=(r.body||"Read the release page for details.").replace(/[#*]/g,"").slice(0,220);document.getElementById("centerRelease").href=r.html_url;document.getElementById("centerDate").textContent=r.published_at?new Date(r.published_at).toLocaleDateString():"Not listed";const apk=(r.assets||[]).find(a=>a.name.toLowerCase().endsWith(".apk"));if(apk){document.getElementById("centerApk").href=apk.browser_download_url;document.getElementById("centerAsset").textContent=apk.name;document.getElementById("centerSize").textContent=(apk.size/1048576).toFixed(1)+" MB";}else{document.getElementById("centerApk").href=r.html_url;document.getElementById("centerApk").textContent="View release assets ↗";document.getElementById("centerAsset").textContent="No APK asset listed";document.getElementById("centerSize").textContent="—";}}catch(e){status.textContent="Live release details are temporarily unavailable. Use the official GitHub Releases page.";document.getElementById("centerVersion").textContent="Browse official releases";document.getElementById("centerNotes").textContent="GitHub release information is temporarily unavailable.";document.getElementById("centerAsset").textContent="See GitHub";document.getElementById("centerApk").href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest";}}
+async function sfLoadReleases() {
+ const status = document.getElementById("releaseFeedStatus");
+ try {
+  const res = await fetch("https://api.github.com/repos/CarbonSteel18/StudyFocus-Public/releases?per_page=3");
+  if (!res.ok) throw Error("GitHub unavailable");
+  const arr = (await res.json()).filter(r => !r.draft);
+  if (!arr.length) throw Error("No releases");
+  document.getElementById("releaseList").innerHTML = arr.slice(0, 3).map(r =>
+   '<article class="extra-card"><span class="pill">' + sfEscape(r.tag_name) + '</span><h3>' +
+   sfEscape(r.name || r.tag_name) + '</h3><p>' +
+   sfEscape((r.body || "Release notes are available on GitHub.").replace(/[#*\n\r]/g, " ").slice(0, 180)) +
+   '</p><a style="display:inline-block;margin-top:12px;color:#c5a3ff;font-size:12px;font-weight:800" href="' +
+   r.html_url + '" target="_blank" rel="noopener">Read release notes ↗</a></article>'
+  ).join("");
+  status.textContent = "Synced with the official GitHub Releases feed.";
+  const release = arr.find(item => !item.prerelease) || arr[0];
+  document.getElementById("centerVersion").textContent = release.name || release.tag_name;
+  document.getElementById("centerNotes").textContent =
+   (release.body || "Read the release page for details.").replace(/[#*]/g, "").slice(0, 220);
+  document.getElementById("centerRelease").href = release.html_url;
+  document.getElementById("centerDate").textContent =
+   release.published_at ? new Date(release.published_at).toLocaleDateString() : "Not listed";
+  const apk = (release.assets || []).find(asset => asset.name.toLowerCase().endsWith(".apk"));
+  if (apk) {
+   document.getElementById("centerApk").href = apk.browser_download_url;
+   document.getElementById("centerAsset").textContent = apk.name;
+   document.getElementById("centerSize").textContent = (apk.size / 1_000_000).toFixed(2) + " MB";
+  } else {
+   document.getElementById("centerApk").href = release.html_url;
+   document.getElementById("centerApk").textContent = "View release assets ↗";
+   document.getElementById("centerAsset").textContent = "No APK asset listed";
+   document.getElementById("centerSize").textContent = "—";
+  }
+ } catch (error) {
+  status.textContent = "Live release details are temporarily unavailable. Use the official GitHub Releases page.";
+  document.getElementById("centerVersion").textContent = "Browse official releases";
+  document.getElementById("centerNotes").textContent = "GitHub release information is temporarily unavailable.";
+  document.getElementById("centerAsset").textContent = "See GitHub";
+  document.getElementById("centerApk").href = "https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest";
+ }
+}
 sfLoadReleases();</script>
 </body></html>
