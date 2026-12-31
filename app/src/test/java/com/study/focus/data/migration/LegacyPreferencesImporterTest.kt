@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import com.study.focus.data.backup.BackupManager
+import com.study.focus.data.backup.BackupManager.BackupSettings
 import com.study.focus.data.database.FocusSessionEntity
 import com.study.focus.data.database.StudyFocusDatabase
 import com.study.focus.data.database.TaskEntity
@@ -132,7 +133,15 @@ class LegacyPreferencesImporterTest {
         val json = BackupManager.createBackup(
             database.studyFocusDao().getTasks(),
             database.studyFocusDao().getSessions(),
-            createdAtMillis = 999L
+            createdAtMillis = 999L,
+            settings = BackupSettings(
+                themeMode = "Light",
+                defaultFocusMinutes = 45,
+                flipClock24Hour = false,
+                flipClockShowSeconds = false,
+                focusCompletionAlert = false,
+                backgroundDim = 64
+            )
         )
         database.studyFocusDao().replaceAllData(
             listOf(TaskEntity(22, "Temporary", "General", 2, 0L, false)),
@@ -149,6 +158,55 @@ class LegacyPreferencesImporterTest {
         assertEquals(10845L, restoredSession.startedAtMillis)
         assertEquals("INTERRUPTED", restoredSession.status)
         assertEquals("Revisit integration by parts", restoredSession.notes)
+        val parsed = BackupManager.parseBackup(json)
+        assertEquals(2, parsed.sourceVersion)
+        assertEquals(999L, parsed.createdAtMillis)
+        assertEquals("Light", parsed.settings?.themeMode)
+        assertEquals(45, parsed.settings?.defaultFocusMinutes)
+        assertFalse(parsed.settings?.flipClock24Hour ?: true)
+        assertFalse(parsed.settings?.flipClockShowSeconds ?: true)
+        assertFalse(parsed.settings?.focusCompletionAlert ?: true)
+        assertEquals(64, parsed.settings?.backgroundDim)
+    }
+
+    @Test
+    fun versionOneBackupRemainsRestorableAndDoesNotOverrideLocalSettings() = runBlocking {
+        val legacy = """{"format":"studyfocus-backup","version":1,"createdAtMillis":1000,
+            "tasks":[{"id":5,"title":"Legacy task","subject":"Physics","priority":2,"dueAtMillis":0,"isDone":false}],
+            "sessions":[{"id":"legacy-session","subject":"Chemistry","durationSeconds":600,"endedAtMillis":900000,"isAssignment":false}]}"""
+
+        val parsed = BackupManager.parseBackup(legacy)
+        assertEquals(1, parsed.sourceVersion)
+        assertEquals(null, parsed.settings)
+        val report = BackupManager.restoreBackup(parsed, database.studyFocusDao())
+
+        assertEquals(1, report.taskCount)
+        assertEquals(1, report.sessionCount)
+        val session = database.studyFocusDao().getSessions().single()
+        assertEquals(300000L, session.startedAtMillis)
+        assertEquals("COMPLETED", session.status)
+        assertEquals("", session.notes)
+    }
+
+    @Test
+    fun invalidSettingsAreRejectedBeforeExistingDataIsChanged() = runBlocking {
+        database.studyFocusDao().replaceAllData(
+            listOf(TaskEntity(77, "Preserve me", "Physics", 1, 0L, false)),
+            emptyList()
+        )
+        val invalid = """{"format":"studyfocus-backup","version":2,"createdAtMillis":1,
+            "tasks":[],"sessions":[],"settings":{"themeMode":"Neon","defaultFocusMinutes":25,
+            "flipClock24Hour":true,"flipClockShowSeconds":true,"focusCompletionAlert":true,"backgroundDim":42}}"""
+
+        var rejected = false
+        try {
+            BackupManager.parseBackup(invalid)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+
+        assertTrue(rejected)
+        assertEquals("Preserve me", database.studyFocusDao().getTasks().single().title)
     }
 
     @Test
