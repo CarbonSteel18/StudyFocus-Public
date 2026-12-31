@@ -1,0 +1,124 @@
+name: StudyFocus New Year Release Candidate
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradlew"
+      - ".github/workflows/new-year-release-candidate.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradlew"
+      - ".github/workflows/new-year-release-candidate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run JVM and Robolectric tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Run unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+  release-candidate:
+    name: Build and verify signed release candidate
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate signing secrets and decode keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/studyfocus-release.jks"
+          test -s "$RUNNER_TEMP/studyfocus-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/studyfocus-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build versioned release APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/studyfocus-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          STUDYFOCUS_RELEASE_LABEL: v1.0.8a
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Verify APK metadata and signing continuity
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          test -n "$AAPT"
+
+          "$APKSIGNER" verify --verbose "$APK"
+          BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
+          echo "$BADGING" | grep -F "package: name='com.study.focus' versionCode='10008001' versionName='1.0.8a'"
+
+          OLD_APK="$RUNNER_TEMP/studyfocus-v1.0.0.apk"
+          curl -fL --retry 3 --retry-delay 2 \
+            "https://github.com/CarbonSteel18/StudyFocus-Public/releases/download/v1.0.0/StudyFocus-v1.0.0.apk" \
+            -o "$OLD_APK"
+          "$APKSIGNER" verify --verbose "$OLD_APK"
+          OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr '[:upper:]' '[:lower:]')"
+          NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr '[:upper:]' '[:lower:]')"
+          test -n "$OLD_CERT"
+          test -n "$NEW_CERT"
+          if [ "$OLD_CERT" != "$NEW_CERT" ]; then
+            echo "::error::Release candidate signer differs from the published v1.0.0 signer."
+            exit 1
+          fi
+
+          mkdir -p release-candidate
+          cp "$APK" "release-candidate/StudyFocus-v1.0.8a-candidate.apk"
+
+      - name: Upload installable release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudyFocus-New-Year-v1.0.8a-candidate
+          path: release-candidate/StudyFocus-v1.0.8a-candidate.apk
+          if-no-files-found: error
+          retention-days: 30
