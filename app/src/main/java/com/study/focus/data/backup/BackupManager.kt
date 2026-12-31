@@ -109,7 +109,7 @@ object BackupManager {
             throw IllegalArgumentException("This file is not a valid StudyFocus backup.", error)
         }
 
-        require(root.optString("format") == FORMAT) {
+        require(requiredString(root, "format", "backup") == FORMAT) {
             "This file was not created by StudyFocus."
         }
         val version = requiredInt(root, "version", "backup")
@@ -240,11 +240,13 @@ object BackupManager {
 
     private fun requiredString(item: JSONObject, key: String, label: String): String {
         require(item.has(key) && !item.isNull(key)) { "$label is missing $key." }
-        return try {
-            item.getString(key)
+        val value = try {
+            item.get(key)
         } catch (error: JSONException) {
             throw IllegalArgumentException("$label has an invalid $key.", error)
         }
+        require(value is String) { "$label has an invalid $key." }
+        return value
     }
 
     private fun optionalString(item: JSONObject, key: String, fallback: String, label: String): String =
@@ -252,20 +254,25 @@ object BackupManager {
 
     private fun requiredBoolean(item: JSONObject, key: String, label: String): Boolean {
         require(item.has(key) && !item.isNull(key)) { "$label is missing $key." }
-        return try {
-            item.getBoolean(key)
+        val value = try {
+            item.get(key)
         } catch (error: JSONException) {
             throw IllegalArgumentException("$label has an invalid $key.", error)
         }
+        require(value is Boolean) { "$label has an invalid $key." }
+        return value
     }
 
     private fun requiredLong(item: JSONObject, key: String, label: String): Long {
         require(item.has(key) && !item.isNull(key)) { "$label is missing $key." }
-        return try {
-            item.getLong(key)
+        val value = try {
+            item.get(key)
         } catch (error: JSONException) {
             throw IllegalArgumentException("$label has an invalid $key.", error)
         }
+        require(value is Number) { "$label has an invalid $key." }
+        return value.toString().toLongOrNull()
+            ?: throw IllegalArgumentException("$label has an invalid $key.")
     }
 
     private fun requiredInt(item: JSONObject, key: String, label: String): Int {
