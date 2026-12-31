@@ -35,6 +35,9 @@ interface StudyFocusDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertSessions(sessions: List<FocusSessionEntity>)
 
+    @Query("UPDATE focus_sessions SET notes = :notes WHERE id = :id")
+    suspend fun updateSessionNotes(id: String, notes: String)
+
     @Query("DELETE FROM focus_sessions")
     suspend fun clearSessions()
 

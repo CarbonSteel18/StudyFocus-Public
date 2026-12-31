@@ -124,7 +124,9 @@ object LegacyPreferencesImporter {
                         subject = item.optString("subject", "General").ifBlank { "General" },
                         durationSeconds = seconds,
                         endedAtMillis = ended,
-                        isAssignment = item.optBoolean("assignment", false)
+                        isAssignment = item.optBoolean("assignment", false),
+                        startedAtMillis = (ended - seconds * 1000L).coerceAtLeast(0L),
+                        status = "COMPLETED"
                     ))
                 } catch (_: RuntimeException) {
                     recovered.add("sessions[$index]: $item")
