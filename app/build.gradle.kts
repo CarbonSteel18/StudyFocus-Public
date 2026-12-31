@@ -49,7 +49,7 @@ android {
         targetSdk = 34
         versionCode = appVersionCode
         versionName = appVersionName
-        buildConfigField("String", "RELEASE_LABEL", "\\"$releaseLabel\\"")
+        buildConfigField("String", "RELEASE_LABEL", "\\"$releaseLabel\"")
     }
 
     buildFeatures {
