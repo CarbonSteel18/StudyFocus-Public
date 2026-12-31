@@ -1,0 +1,54 @@
+name: Widget Compatibility Lab
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, experiment/widget-compatibility-lab]
+    paths:
+      - "widget-compatibility-lab/**"
+      - ".github/workflows/widget-compatibility-lab.yml"
+  pull_request:
+    paths:
+      - "widget-compatibility-lab/**"
+      - ".github/workflows/widget-compatibility-lab.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: widget-compatibility-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  manufacturer-profile:
+    name: Validate ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: samsung, label: Samsung }
+          - { id: google, label: Google }
+          - { id: xiaomi, label: Xiaomi }
+          - { id: redmi, label: Redmi }
+          - { id: oneplus, label: OnePlus }
+          - { id: realme, label: realme }
+          - { id: nothing_cmf, label: "Nothing / CMF" }
+          - { id: vivo, label: vivo }
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate manufacturer profile
+        run: python widget-compatibility-lab/scripts/validate_profiles.py --manufacturer "${{ matrix.id }}"
+      - name: Upload profile report
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-lab-${{ matrix.id }}
+          path: widget-compatibility-lab/lab-reports/${{ matrix.id }}.json
+          if-no-files-found: error
+          retention-days: 30

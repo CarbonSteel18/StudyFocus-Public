@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "layoutPolicy": {
+    "primarySignal": "allocated_widget_dimensions",
+    "manufacturerIsHintOnly": true,
+    "unknownManufacturerFallback": "generic",
+    "mustPreserveActiveSessionOnResize": true
+  },
+  "profiles": [
+    {"id": "samsung", "label": "Samsung", "manufacturerAliases": ["samsung"], "deviceValidation": "physical_device_required"},
+    {"id": "google", "label": "Google", "manufacturerAliases": ["google"], "deviceValidation": "physical_device_required"},
+    {"id": "xiaomi", "label": "Xiaomi", "manufacturerAliases": ["xiaomi"], "deviceValidation": "physical_device_required"},
+    {"id": "redmi", "label": "Redmi", "manufacturerAliases": ["redmi"], "deviceValidation": "physical_device_required"},
+    {"id": "oneplus", "label": "OnePlus", "manufacturerAliases": ["oneplus"], "deviceValidation": "physical_device_required"},
+    {"id": "realme", "label": "realme", "manufacturerAliases": ["realme"], "deviceValidation": "physical_device_required"},
+    {"id": "nothing_cmf", "label": "Nothing / CMF", "manufacturerAliases": ["nothing", "cmf"], "deviceValidation": "physical_device_required"},
+    {"id": "vivo", "label": "vivo", "manufacturerAliases": ["vivo", "iqoo"], "deviceValidation": "physical_device_required"}
+  ]
+}
