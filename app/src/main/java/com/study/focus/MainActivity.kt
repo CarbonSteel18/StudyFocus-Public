@@ -24,6 +24,9 @@ import android.os.CountDownTimer
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import com.study.focus.data.analytics.AnalyticsSession
+import com.study.focus.data.analytics.AnalyticsTask
+import com.study.focus.data.analytics.StudyAnalyticsCalculator
 import com.study.focus.data.backup.BackupManager
 import com.study.focus.data.database.FocusSessionEntity
 import com.study.focus.data.database.StudyFocusDatabase
@@ -1327,6 +1330,7 @@ class MainActivity : Activity() {
         metric(m, (week.sumOf { it.seconds } / 60).toString() + "m", "This week", GREEN)
         metric(m, ss.size.toString(), "Sessions", if (isLightTheme) 0xFF946000.toInt() else 0xFFFFC979.toInt())
         overview.addView(m)
+        addAnalyticsDashboard(ts, ss)
         val done = ts.count { it.done }; val percent = if (ts.isEmpty()) 0 else done * 100 / ts.size
         val progress = card(page)
         progress.addView(txt("TASK COMPLETION", 10f, ACCENT, true)); gap(progress, 8)
@@ -1357,6 +1361,69 @@ class MainActivity : Activity() {
             recent.addView(txt(dtf.format(Date(s.ended)) + " · " + s.status.lowercase().replaceFirstChar { it.uppercase() }, 10f, MUTED)); gap(recent, 8)
         }
         recent.addView(btn("View full session history", false) { tasksSection = "History"; show() })
+    }
+
+
+    private fun addAnalyticsDashboard(tasks: List<Task>, sessions: List<Session>) {
+        val summary = StudyAnalyticsCalculator.calculate(
+            tasks.map { AnalyticsTask(it.subject, it.done) },
+            sessions.map { AnalyticsSession(it.subject, it.seconds, it.ended, it.status) }
+        )
+        val card = card(page)
+        card.addView(txt("STUDY ANALYTICS", 10f, ACCENT, true)); gap(card, 5)
+        card.addView(txt("A longer view of your saved study activity.", 12f, MUTED)); gap(card, 12)
+
+        val firstRow = row()
+        metric(firstRow, formatElapsed(summary.todaySeconds * 1000L), "Today", ACCENT)
+        metric(firstRow, formatElapsed(summary.weekSeconds * 1000L), "This week", GREEN)
+        card.addView(firstRow)
+        gap(card, 8)
+        val secondRow = row()
+        metric(secondRow, formatElapsed(summary.monthSeconds * 1000L), "This month", ACCENT)
+        metric(secondRow, summary.currentStreakDays.toString() + "d", "Current streak", GREEN)
+        card.addView(secondRow)
+        gap(card, 12)
+
+        val outcomes = row()
+        metric(outcomes, summary.completedSessions.toString(), "Completed", GREEN)
+        metric(outcomes, summary.interruptedSessions.toString(), "Interrupted", MUTED)
+        metric(outcomes, summary.totalSessions.toString(), "Total sessions", ACCENT)
+        card.addView(outcomes)
+        gap(card, 12)
+
+        card.addView(txt("LAST 7 DAYS", 10f, ACCENT, true)); gap(card, 8)
+        val maxDaily = summary.dailyActivity.maxOfOrNull { it.totalSeconds }?.coerceAtLeast(1L) ?: 1L
+        summary.dailyActivity.forEach { day ->
+            val line = row()
+            line.addView(txt(day.label, 11f, MUTED), LinearLayout.LayoutParams(dp(42), -2))
+            val track = FrameLayout(this).apply { background = shape(FIELD) }
+            val width = if (day.totalSeconds <= 0L) 0 else
+                (resources.displayMetrics.widthPixels - dp(150)) * (day.totalSeconds.toDouble() / maxDaily).toFloat()
+                    .toInt().coerceAtLeast(dp(3))
+            if (width > 0) track.addView(View(this).apply { background = shape(ACCENT) },
+                FrameLayout.LayoutParams(width.coerceAtMost(resources.displayMetrics.widthPixels - dp(150)), dp(7)))
+            line.addView(track, LinearLayout.LayoutParams(0, dp(7), 1f).apply { gravity = Gravity.CENTER_VERTICAL })
+            line.addView(txt(formatElapsed(day.totalSeconds * 1000L), 10f, MUTED),
+                LinearLayout.LayoutParams(dp(58), -2).apply { leftMargin = dp(8) })
+            card.addView(line); gap(card, 7)
+        }
+        gap(card, 6)
+        card.addView(txt("SUBJECT FOCUS TIME", 10f, ACCENT, true)); gap(card, 8)
+        if (summary.subjectBreakdown.isEmpty()) {
+            card.addView(txt("Subject insights will appear after your first focus session.", 12f, MUTED))
+        } else {
+            summary.subjectBreakdown.forEach { subject ->
+                val line = row()
+                line.addView(txt(subject.subject, 12f, FG, true), LinearLayout.LayoutParams(0, -2, 1f))
+                line.addView(txt(formatElapsed(subject.totalSeconds * 1000L) + " · " + subject.sessionCount + " sessions", 11f, MUTED))
+                card.addView(line); gap(card, 7)
+            }
+        }
+        gap(card, 6)
+        card.addView(txt("TASKS", 10f, ACCENT, true)); gap(card, 6)
+        val taskPercent = if (summary.totalTasks == 0) 0 else summary.completedTasks * 100 / summary.totalTasks
+        card.addView(txt("${summary.completedTasks} of ${summary.totalTasks} completed · ${taskPercent}%", 13f, FG, true))
+        page.addView(card)
     }
 
     private fun sessionHistory() {
