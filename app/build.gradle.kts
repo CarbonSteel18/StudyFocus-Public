@@ -49,7 +49,7 @@ android {
         targetSdk = 34
         versionCode = appVersionCode
         versionName = appVersionName
-        buildConfigField("String", "RELEASE_LABEL", "\"$releaseLabel\"")
+        buildConfigField("String", "RELEASE_LABEL", "\\"$releaseLabel\\"")
     }
 
     buildFeatures {
@@ -92,12 +92,13 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        // Robolectric fetches the Android SDK instrumented jar at test runtime.
-        // Use the canonical Maven Central hostname to avoid repo1 endpoint failures in CI.
+        // Robolectric downloads its Android SDK instrumented jar at test runtime.
+        // Use the same Google-hosted Maven Central mirror as Gradle dependency
+        // resolution to avoid intermittent Maven Central endpoint failures in CI.
         unitTests.all {
             it.systemProperty(
                 "robolectric.dependency.repo.url",
-                "https://repo.maven.apache.org/maven2"
+                "https://maven-central.storage-download.googleapis.com/maven2/"
             )
         }
     }
