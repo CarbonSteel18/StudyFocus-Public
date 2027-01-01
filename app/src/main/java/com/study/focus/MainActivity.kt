@@ -1644,7 +1644,7 @@ class MainActivity : Activity() {
         card.addView(txt("TASKS", 10f, ACCENT, true)); gap(card, 6)
         val taskPercent = if (summary.totalTasks == 0) 0 else summary.completedTasks * 100 / summary.totalTasks
         card.addView(txt("${summary.completedTasks} of ${summary.totalTasks} completed · ${taskPercent}%", 13f, FG, true))
-        page.addView(card)
+        // card(page) already attaches the analytics card to its parent.
     }
 
     private fun sessionHistory() {
