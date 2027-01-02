@@ -12,7 +12,7 @@ import java.net.URLEncoder
 class GoogleCalendarApi(
     private val accessTokenProvider: suspend () -> String,
     private val baseUrl: String = "https://www.googleapis.com/calendar/v3"
-) {
+) : GoogleCalendarEventsClient {
     data class Event(
         val id: String,
         val etag: String?,
@@ -35,53 +35,68 @@ class GoogleCalendarApi(
         val description: String? = null,
         val startDateTime: String,
         val endDateTime: String,
-        val timeZone: String? = null
+        val timeZone: String? = null,
+        /** Optional caller-supplied ID, used for idempotent StudyFocus inserts. */
+        val id: String? = null
     )
 
     internal fun parseEvent(json: JSONObject): Event = json.toEvent()
 
-    suspend fun listEvents(
-        calendarId: String = "primary",
-        timeMin: String? = null,
-        timeMax: String? = null,
-        pageToken: String? = null,
-        syncToken: String? = null
+    override suspend fun listEvents(
+        calendarId: String,
+        timeMin: String?,
+        timeMax: String?,
+        pageToken: String?,
+        syncToken: String?
     ): EventPage {
         require(syncToken == null || (timeMin == null && timeMax == null)) {
             "Time bounds cannot be combined with an incremental sync token."
         }
         return request("GET", eventCollectionUrl(calendarId, buildList {
-        add("singleEvents=true")
-        add("showDeleted=true")
-        timeMin?.let { add("timeMin=${encode(it)}") }
-        timeMax?.let { add("timeMax=${encode(it)}") }
-        pageToken?.let { add("pageToken=${encode(it)}") }
-        syncToken?.let { add("syncToken=${encode(it)}") }
-    }.joinToString("&"))) { json ->
-        EventPage(
-            items = json.optJSONArray("items").toEventList(),
-            nextPageToken = json.optStringOrNull("nextPageToken"),
-            nextSyncToken = json.optStringOrNull("nextSyncToken")
-        )
+            add("singleEvents=true")
+            add("showDeleted=true")
+            timeMin?.let { add("timeMin=${encode(it)}") }
+            timeMax?.let { add("timeMax=${encode(it)}") }
+            pageToken?.let { add("pageToken=${encode(it)}") }
+            syncToken?.let { add("syncToken=${encode(it)}") }
+        }.joinToString("&"))) { json ->
+            EventPage(
+                items = json.optJSONArray("items").toEventList(),
+                nextPageToken = json.optStringOrNull("nextPageToken"),
+                nextSyncToken = json.optStringOrNull("nextSyncToken")
+            )
         }
     }
 
-    suspend fun createEvent(calendarId: String = "primary", draft: EventDraft): Event {
+    override suspend fun createEvent(calendarId: String, draft: EventDraft): Event {
         require(draft.summary.isNotBlank()) { "Event title cannot be empty." }
         require(draft.startDateTime.isNotBlank() && draft.endDateTime.isNotBlank()) {
             "Event start and end are required."
         }
-        val body = draft.toJson()
-        return request("POST", eventCollectionUrl(calendarId), body) { it.toEvent() }
+        return request("POST", eventCollectionUrl(calendarId), draft.toJson()) { it.toEvent() }
     }
 
-    suspend fun updateEvent(calendarId: String, eventId: String, draft: EventDraft): Event {
+    override suspend fun getEvent(calendarId: String, eventId: String): Event {
+        require(eventId.isNotBlank()) { "Google Calendar event ID cannot be empty." }
+        return request(
+            "GET",
+            "${eventCollectionUrl(calendarId)}/${encodePath(eventId)}"
+        ) { it.toEvent() }
+    }
+
+    override suspend fun updateEvent(
+        calendarId: String,
+        eventId: String,
+        draft: EventDraft,
+        expectedEtag: String?
+    ): Event {
         require(eventId.isNotBlank()) { "Google Calendar event ID cannot be empty." }
         require(draft.summary.isNotBlank()) { "Event title cannot be empty." }
         return request(
             "PATCH",
             "${eventCollectionUrl(calendarId)}/${encodePath(eventId)}",
-            draft.toJson()
+            draft.toJson(),
+            expectedEtag
         ) { it.toEvent() }
     }
 
@@ -89,6 +104,7 @@ class GoogleCalendarApi(
         method: String,
         endpoint: String,
         body: JSONObject? = null,
+        ifMatch: String? = null,
         parse: (JSONObject) -> T
     ): T = withContext(Dispatchers.IO) {
         val token = accessTokenProvider().trim()
@@ -100,6 +116,7 @@ class GoogleCalendarApi(
             connection.readTimeout = 20_000
             connection.setRequestProperty("Authorization", "Bearer $token")
             connection.setRequestProperty("Accept", "application/json")
+            if (!ifMatch.isNullOrBlank()) connection.setRequestProperty("If-Match", ifMatch)
             if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -127,7 +144,10 @@ class GoogleCalendarApi(
             .put("summary", summary.trim())
             .put("start", endpoint(startDateTime))
             .put("end", endpoint(endDateTime))
-            .apply { description?.let { put("description", it) } }
+            .apply {
+                id?.let { put("id", it) }
+                description?.let { put("description", it) }
+            }
     }
 
     private fun eventCollectionUrl(calendarId: String, query: String? = null): String =
