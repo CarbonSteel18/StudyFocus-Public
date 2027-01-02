@@ -9,7 +9,7 @@ import java.time.Instant
 /**
  * Narrow API boundary so synchronization can be tested without network access.
  */
-internal interface GoogleCalendarEventsClient {
+interface GoogleCalendarEventsClient {
     suspend fun listEvents(
         calendarId: String,
         timeMin: String? = null,
@@ -33,7 +33,7 @@ internal interface GoogleCalendarEventsClient {
     ): GoogleCalendarApi.Event
 }
 
-internal interface GoogleCalendarSyncStore {
+interface GoogleCalendarSyncStore {
     suspend fun syncState(): GoogleCalendarSyncStateEntity?
     suspend fun saveSyncState(state: GoogleCalendarSyncStateEntity)
     suspend fun applyImportedSync(
