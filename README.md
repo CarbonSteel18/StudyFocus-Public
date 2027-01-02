@@ -7,12 +7,14 @@ StudyFocus is a simple, dark-themed Android study companion that brings your tas
 ## Download StudyFocus
 
 <p align="center">
-  <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/download/v1.0.8b/StudyFocus-v1.0.8b.apk">
-    <strong>⬇️ Download StudyFocus v1.0.8b (Android APK)</strong>
+  <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/download/v1.0.8c/StudyFocus-v1.0.8c.apk">
+    <strong>⬇️ Download StudyFocus v1.0.8c (Android APK)</strong>
   </a>
   <br />
-  <sub>Or <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest">view all releases</a>.</sub>
+  <sub>Or <a href="https://github.com/CarbonSteel18/StudyFocus-Public/releases">view all releases</a>.</sub>
 </p>
+
+The download above is the latest verified non-test release currently listed. Test builds use a separate version label and are intended for testing, not as the default download.
 
 Download the APK only from this repository's official GitHub Releases page.
 
@@ -38,8 +40,8 @@ Download the APK only from this repository's official GitHub Releases page.
 
 StudyFocus is distributed as an Android APK.
 
-1. Open the [latest StudyFocus release](https://github.com/CarbonSteel18/StudyFocus-Public/releases/latest).
-2. In the **Assets** section, download the file named `StudyFocus-vX.Y.Z.apk`.
+1. Open the [StudyFocus releases](https://github.com/CarbonSteel18/StudyFocus-Public/releases) page.
+2. For the regular installation, choose the stable release **v1.0.8c** and, in its **Assets** section, download `StudyFocus-v1.0.8c.apk`.
 3. Open the downloaded APK from your notification or Downloads folder.
 4. If Android asks, allow your browser or file manager to install apps from this source. Only enable this for the source you trust, and turn it off again afterwards if you prefer.
 5. Review the installation prompt and tap **Install**.
@@ -47,7 +49,7 @@ StudyFocus is distributed as an Android APK.
 
 **Requirements:** Android 8.0 (API 26) or later.
 
-If Android displays a Play Protect scan, review its result before proceeding. Only install releases from this official repository.
+If Android displays a Play Protect scan, review its result before proceeding. Only install releases from this official repository. Builds marked with a test suffix (such as `t`) are test builds and should not be mistaken for the regular stable download.
 
 ## Version history
 
