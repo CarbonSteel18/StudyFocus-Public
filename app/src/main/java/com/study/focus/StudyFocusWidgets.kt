@@ -110,19 +110,48 @@ object StudyFocusTimerStore {
 private object StudyFocusWallpaperCache {
     private const val MAX_WIDTH = 320
     private const val MAX_HEIGHT = 240
-    @Volatile private var cachedUri: String? = null
+
+    private data class CacheKey(
+        val source: String,
+        val lastModified: Long,
+        val length: Long
+    )
+
+    @Volatile private var cachedKey: CacheKey? = null
     @Volatile private var cachedBitmap: Bitmap? = null
 
     @Synchronized
-    fun load(context: Context, uriString: String): Bitmap? {
-        if (cachedUri == uriString) return cachedBitmap
+    fun invalidate() {
+        // Do not recycle here: a RemoteViews instance may still be using the old bitmap.
+        cachedKey = null
+        cachedBitmap = null
+    }
+
+    @Synchronized
+    fun load(context: Context, source: String): Bitmap? {
+        val file = java.io.File(source)
+        val isPrivateFile = file.isFile
+        val key = if (isPrivateFile) {
+            CacheKey(file.absolutePath, file.lastModified(), file.length())
+        } else {
+            CacheKey(source, 0L, 0L)
+        }
+        if (cachedKey == key) return cachedBitmap
+
+        fun openInput() = if (isPrivateFile) {
+            java.io.FileInputStream(file)
+        } else {
+            context.contentResolver.openInputStream(Uri.parse(source))
+        }
+
         return try {
-            val uri = Uri.parse(uriString)
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use {
-                BitmapFactory.decodeStream(it, null, bounds)
+            openInput()?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                cachedKey = null
+                cachedBitmap = null
+                return null
             }
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
 
             var sample = 1
             while (bounds.outWidth / sample > MAX_WIDTH * 2 ||
@@ -133,7 +162,7 @@ private object StudyFocusWallpaperCache {
                 inSampleSize = sample
                 inPreferredConfig = Bitmap.Config.RGB_565
             }
-            val decoded = context.contentResolver.openInputStream(uri)?.use {
+            val decoded = openInput()?.use {
                 BitmapFactory.decodeStream(it, null, options)
             } ?: return null
 
@@ -151,17 +180,25 @@ private object StudyFocusWallpaperCache {
                 ).also { if (it !== decoded) decoded.recycle() }
             } else decoded
 
-            cachedUri = uriString
+            cachedKey = key
             cachedBitmap = result
             result
         } catch (error: Exception) {
             Log.w("StudyFocusWidgets", "Custom wallpaper unavailable; using themed surface", error)
+            cachedKey = null
+            cachedBitmap = null
             null
         }
     }
 }
 
 object StudyFocusWidgetUpdater {
+    /** Invalidate the decoded wallpaper and refresh every widget after a wallpaper change. */
+    fun onWallpaperChanged(context: Context) {
+        StudyFocusWallpaperCache.invalidate()
+        updateAll(context)
+    }
+
     private const val SETTINGS_PREFS = "study_focus_settings"
     private const val TAG = "StudyFocusWidgets"
     private val worker = Executors.newSingleThreadExecutor { task ->
