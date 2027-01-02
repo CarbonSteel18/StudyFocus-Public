@@ -38,13 +38,19 @@ class GoogleCalendarApi(
         val timeZone: String? = null
     )
 
+    internal fun parseEvent(json: JSONObject): Event = json.toEvent()
+
     suspend fun listEvents(
         calendarId: String = "primary",
         timeMin: String? = null,
         timeMax: String? = null,
         pageToken: String? = null,
         syncToken: String? = null
-    ): EventPage = request("GET", eventCollectionUrl(calendarId, buildList {
+    ): EventPage {
+        require(syncToken == null || (timeMin == null && timeMax == null)) {
+            "Time bounds cannot be combined with an incremental sync token."
+        }
+        return request("GET", eventCollectionUrl(calendarId, buildList {
         add("singleEvents=true")
         add("showDeleted=true")
         timeMin?.let { add("timeMin=${encode(it)}") }
@@ -57,6 +63,7 @@ class GoogleCalendarApi(
             nextPageToken = json.optStringOrNull("nextPageToken"),
             nextSyncToken = json.optStringOrNull("nextSyncToken")
         )
+        }
     }
 
     suspend fun createEvent(calendarId: String = "primary", draft: EventDraft): Event {
