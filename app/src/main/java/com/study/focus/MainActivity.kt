@@ -10,6 +10,7 @@ import android.net.Uri
 import android.app.DatePickerDialog
 import android.app.AlertDialog
 import android.graphics.Color
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -46,6 +47,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import java.io.ByteArrayOutputStream
+import java.io.File
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -147,6 +149,8 @@ private class Store(a: Activity) {
 
 class MainActivity : Activity() {
     private val settingsPrefs by lazy { getSharedPreferences("study_focus_settings", MODE_PRIVATE) }
+    private val displayedReleaseLabel: String
+        get() = BuildConfig.RELEASE_LABEL + if (BuildConfig.DEBUG) " · TEST BUILD" else ""
     private var themeMode = "Dark"
     private val isLightTheme: Boolean
         get() = when (themeMode) {
@@ -237,15 +241,13 @@ class MainActivity : Activity() {
             9101 -> exportBackupTo(uri)
             9102 -> importBackupFrom(uri)
             9103 -> {
-                try {
-                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                } catch (_: Exception) {
-                    // Some document providers do not expose persistable permissions.
+                if (saveBackgroundImage(uri)) {
+                    Toast.makeText(this, "Background image saved.", Toast.LENGTH_SHORT).show()
+                    StudyFocusWidgetUpdater.updateAll(this)
+                    show()
+                } else {
+                    Toast.makeText(this, "Couldn't save that image. Please choose it again.", Toast.LENGTH_LONG).show()
                 }
-                settingsPrefs.edit().putString("background_image_uri", uri.toString()).apply()
-                Toast.makeText(this, "Background image saved.", Toast.LENGTH_SHORT).show()
-                StudyFocusWidgetUpdater.updateAll(this)
-                show()
             }
         }
     }
@@ -259,16 +261,56 @@ class MainActivity : Activity() {
         startActivityForResult(intent, 9103)
     }
 
+    /**
+     * Copy selected images into app-private storage. Document-provider URI grants can
+     * disappear after restore/reinstall/provider changes, while this copy remains readable.
+     */
+    private fun saveBackgroundImage(uri: Uri): Boolean {
+        val target = File(filesDir, "studyfocus-background-image")
+        val temporary = File(filesDir, "studyfocus-background-image.tmp")
+        return try {
+            val input = contentResolver.openInputStream(uri) ?: return false
+            input.use { source -> temporary.outputStream().use { destination -> source.copyTo(destination) } }
+            val bitmap = BitmapFactory.decodeFile(temporary.absolutePath) ?: run {
+                temporary.delete()
+                return false
+            }
+            bitmap.recycle()
+            if (target.exists()) target.delete()
+            if (!temporary.renameTo(target)) {
+                temporary.copyTo(target, overwrite = true)
+                temporary.delete()
+            }
+            settingsPrefs.edit().putString("background_image_uri", target.absolutePath).apply()
+            true
+        } catch (_: Exception) {
+            temporary.delete()
+            false
+        }
+    }
+
     private fun addWallpaperLayer(container: FrameLayout) {
         val savedUri = settingsPrefs.getString("background_image_uri", null) ?: return
+        val bitmap = try {
+            val savedFile = File(savedUri)
+            if (savedFile.isFile) {
+                BitmapFactory.decodeFile(savedFile.absolutePath)
+            } else {
+                // Compatibility with backgrounds saved by older app versions.
+                contentResolver.openInputStream(Uri.parse(savedUri))?.use { BitmapFactory.decodeStream(it) }
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (bitmap == null) {
+            // A stale/revoked legacy URI must never crash launch or be retried forever.
+            settingsPrefs.edit().remove("background_image_uri").apply()
+            return
+        }
         val image = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             contentDescription = "Custom StudyFocus background"
-            try {
-                setImageURI(Uri.parse(savedUri))
-            } catch (_: Exception) {
-                setImageDrawable(null)
-            }
+            setImageBitmap(bitmap)
         }
         container.addView(image, FrameLayout.LayoutParams(-1, -1))
         val dim = settingsPrefs.getInt("background_dim", 42).coerceIn(0, 80)
@@ -962,7 +1004,7 @@ class MainActivity : Activity() {
         gap(quick, 8)
         quick.addView(btn("Open Spotify", false) { launchApp("com.spotify.music", "Spotify") })
 
-        page.addView(txt(BuildConfig.RELEASE_LABEL, 10f, MUTED).apply {
+        page.addView(txt(displayedReleaseLabel, 10f, MUTED).apply {
             gravity = Gravity.END
             alpha = 0.65f
             setPadding(0, dp(4), dp(2), dp(8))
@@ -1845,7 +1887,7 @@ class MainActivity : Activity() {
         data.addView(backupActions); gap(data, 5)
         data.addView(txt("The selected backup is validated and summarized before you confirm. Restoring replaces tasks and focus history; version 2 backups also restore portable preferences.", 10f, MUTED))
         data.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true).apply { setPadding(0, dp(11), 0, dp(5)) })
-        data.addView(txt("Installed version · " + BuildConfig.RELEASE_LABEL, 11f, MUTED)); gap(data, 7)
+        data.addView(txt("Installed version · " + displayedReleaseLabel, 11f, MUTED)); gap(data, 7)
         data.addView(btn("Check for updates", true) { checkForUpdates(manual = true) })
         gap(data, 5)
         data.addView(btn("Version history ↗", false) {
