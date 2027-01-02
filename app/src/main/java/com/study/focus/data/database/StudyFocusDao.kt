@@ -53,6 +53,34 @@ interface StudyFocusDao {
     @Query("DELETE FROM focus_sessions WHERE id NOT IN (SELECT id FROM focus_sessions ORDER BY endedAtMillis DESC LIMIT 500)")
     suspend fun pruneSessions()
 
+
+    @Query("SELECT * FROM planned_study_sessions ORDER BY startAtMillis ASC")
+    suspend fun getPlannedStudySessions(): List<PlannedStudySessionEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putPlannedStudySession(session: PlannedStudySessionEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putPlannedStudySessions(sessions: List<PlannedStudySessionEntity>)
+
+    @Query("DELETE FROM planned_study_sessions WHERE id = :id")
+    suspend fun deletePlannedStudySession(id: String)
+
+    @Query("SELECT * FROM google_calendar_events WHERE calendarId = :calendarId ORDER BY startValue ASC")
+    suspend fun getGoogleCalendarEvents(calendarId: String): List<GoogleCalendarEventEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putGoogleCalendarEvents(events: List<GoogleCalendarEventEntity>)
+
+    @Query("DELETE FROM google_calendar_events WHERE calendarId = :calendarId")
+    suspend fun clearGoogleCalendarEvents(calendarId: String)
+
+    @Query("SELECT * FROM google_calendar_sync_state WHERE id = 1 LIMIT 1")
+    suspend fun getGoogleCalendarSyncState(): GoogleCalendarSyncStateEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putGoogleCalendarSyncState(state: GoogleCalendarSyncStateEntity)
+
     @Query("SELECT COUNT(*) FROM tasks")
     suspend fun taskCount(): Int
 
