@@ -243,7 +243,7 @@ class MainActivity : Activity() {
             9103 -> {
                 if (saveBackgroundImage(uri)) {
                     Toast.makeText(this, "Background image saved.", Toast.LENGTH_SHORT).show()
-                    StudyFocusWidgetUpdater.updateAll(this)
+                    StudyFocusWidgetUpdater.onWallpaperChanged(this)
                     show()
                 } else {
                     Toast.makeText(this, "Couldn't save that image. Please choose it again.", Toast.LENGTH_LONG).show()
