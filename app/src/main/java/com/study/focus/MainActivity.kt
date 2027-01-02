@@ -149,6 +149,8 @@ private class Store(a: Activity) {
 
 class MainActivity : Activity() {
     private val settingsPrefs by lazy { getSharedPreferences("study_focus_settings", MODE_PRIVATE) }
+    private val displayedReleaseLabel: String
+        get() = BuildConfig.RELEASE_LABEL + if (BuildConfig.DEBUG) " · TEST BUILD" else ""
     private var themeMode = "Dark"
     private val isLightTheme: Boolean
         get() = when (themeMode) {
@@ -1002,7 +1004,7 @@ class MainActivity : Activity() {
         gap(quick, 8)
         quick.addView(btn("Open Spotify", false) { launchApp("com.spotify.music", "Spotify") })
 
-        page.addView(txt(BuildConfig.RELEASE_LABEL, 10f, MUTED).apply {
+        page.addView(txt(displayedReleaseLabel, 10f, MUTED).apply {
             gravity = Gravity.END
             alpha = 0.65f
             setPadding(0, dp(4), dp(2), dp(8))
@@ -1885,7 +1887,7 @@ class MainActivity : Activity() {
         data.addView(backupActions); gap(data, 5)
         data.addView(txt("The selected backup is validated and summarized before you confirm. Restoring replaces tasks and focus history; version 2 backups also restore portable preferences.", 10f, MUTED))
         data.addView(txt("ABOUT STUDYFOCUS", 10f, ACCENT, true).apply { setPadding(0, dp(11), 0, dp(5)) })
-        data.addView(txt("Installed version · " + BuildConfig.RELEASE_LABEL, 11f, MUTED)); gap(data, 7)
+        data.addView(txt("Installed version · " + displayedReleaseLabel, 11f, MUTED)); gap(data, 7)
         data.addView(btn("Check for updates", true) { checkForUpdates(manual = true) })
         gap(data, 5)
         data.addView(btn("Version history ↗", false) {
