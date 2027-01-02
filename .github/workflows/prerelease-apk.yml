@@ -25,12 +25,29 @@ jobs:
           java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Assemble debug APK
+      - name: Resolve latest stable app version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_tag="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name')"
+          if [[ ! "$release_tag" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+[a-z]*$ ]]; then
+            echo "Latest stable release returned an invalid version tag: $release_tag" >&2
+            exit 1
+          fi
+          echo "STUDYFOCUS_RELEASE_LABEL=$release_tag" >> "$GITHUB_ENV"
+          echo "Building a TEST APK using app version $release_tag." >> "$GITHUB_STEP_SUMMARY"
+      - name: Assemble test APK
         run: ./gradlew --no-daemon assembleDebug
-      - name: Upload pre-release APK
+      - name: Label APK as a test build
+        shell: bash
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/StudyFocus-TEST-${STUDYFOCUS_RELEASE_LABEL}.apk"
+      - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: StudyFocus-prerelease-home-ui-${{ github.run_number }}
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: StudyFocus-TEST-${{ env.STUDYFOCUS_RELEASE_LABEL }}-${{ github.run_number }}
+          path: app/build/outputs/apk/debug/StudyFocus-TEST-${{ env.STUDYFOCUS_RELEASE_LABEL }}.apk
           if-no-files-found: error
           retention-days: 14
