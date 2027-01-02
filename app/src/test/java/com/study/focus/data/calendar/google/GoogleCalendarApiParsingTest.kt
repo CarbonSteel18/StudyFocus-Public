@@ -1,10 +1,13 @@
 package com.study.focus.data.calendar.google
 
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.json.JSONObject
 
+@RunWith(RobolectricTestRunner::class)
 class GoogleCalendarApiParsingTest {
     private val api = GoogleCalendarApi({ "test-token" })
 
