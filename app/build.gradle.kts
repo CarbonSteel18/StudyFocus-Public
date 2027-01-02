@@ -10,11 +10,13 @@ val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
 val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 
 // Release tags define both the visible app version and Android's install ordering.
-// Example: v1.0.5 < v1.0.5a < v1.0.5b < v1.0.6.
+// CI test builds must pass the latest stable release tag explicitly; never guess a version.
 val requestedReleaseTag = System.getenv("STUDYFOCUS_RELEASE_LABEL")
     ?.takeIf { it.isNotBlank() }
     ?: System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }
-    ?: "v1.0.5"
+    ?: throw GradleException(
+        "Missing StudyFocus version. Set STUDYFOCUS_RELEASE_LABEL to a release tag (for example v1.0.8c)."
+    )
 val releaseVersionMatch = Regex("^v?(\\d+)\\.(\\d+)\\.(\\d+)([a-z]*)$", RegexOption.IGNORE_CASE)
     .matchEntire(requestedReleaseTag)
     ?: throw GradleException("Invalid StudyFocus release tag: $requestedReleaseTag")
@@ -49,7 +51,7 @@ android {
         targetSdk = 34
         versionCode = appVersionCode
         versionName = appVersionName
-        buildConfigField("String", "RELEASE_LABEL", "\"$releaseLabel\"")
+        buildConfigField("String", "RELEASE_LABEL", "\\"$releaseLabel\\"")
     }
 
     buildFeatures {
