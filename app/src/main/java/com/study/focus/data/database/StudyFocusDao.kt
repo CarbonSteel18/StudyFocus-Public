@@ -75,6 +75,23 @@ interface StudyFocusDao {
     @Query("DELETE FROM google_calendar_events WHERE calendarId = :calendarId")
     suspend fun clearGoogleCalendarEvents(calendarId: String)
 
+    @Query("DELETE FROM google_calendar_events WHERE calendarId = :calendarId AND googleEventId IN (:eventIds)")
+    suspend fun deleteGoogleCalendarEvents(calendarId: String, eventIds: List<String>)
+
+    @Transaction
+    suspend fun applyGoogleCalendarSync(
+        calendarId: String,
+        events: List<GoogleCalendarEventEntity>,
+        deletedEventIds: List<String>,
+        state: GoogleCalendarSyncStateEntity,
+        replaceExisting: Boolean
+    ) {
+        if (replaceExisting) clearGoogleCalendarEvents(calendarId)
+        if (deletedEventIds.isNotEmpty()) deleteGoogleCalendarEvents(calendarId, deletedEventIds)
+        if (events.isNotEmpty()) putGoogleCalendarEvents(events)
+        putGoogleCalendarSyncState(state)
+    }
+
     @Query("SELECT * FROM google_calendar_sync_state WHERE id = 1 LIMIT 1")
     suspend fun getGoogleCalendarSyncState(): GoogleCalendarSyncStateEntity?
 
